@@ -261,3 +261,34 @@ export async function listarContratosParaReajuste(): Promise<
     adjustmentIndex: c.adjustment_index,
   }));
 }
+
+/** Nome do locatário de cada imóvel com contrato ativo. Imóvel sem contrato ativo fica fora do mapa. */
+export async function locatarioAtivoPorImovel(imovelIds: number[]): Promise<Map<number, string>> {
+  const mapa = new Map<number, string>();
+  if (imovelIds.length === 0) return mapa;
+  const db = obterClienteServidor();
+
+  const { data: contratos, error } = await db
+    .from("contracts")
+    .select("property_id, tenant_id")
+    .eq("company_id", EMPRESA_ID)
+    .eq("status", "active")
+    .in("property_id", imovelIds);
+  if (error) throw new Error("Não foi possível carregar os contratos ativos.");
+
+  const locatarioIds = [...new Set((contratos ?? []).map((c) => c.tenant_id))];
+  if (locatarioIds.length === 0) return mapa;
+  const { data: locatarios, error: erroLocatarios } = await db
+    .from("tenants")
+    .select("id, full_name")
+    .eq("company_id", EMPRESA_ID)
+    .in("id", locatarioIds);
+  if (erroLocatarios) throw new Error("Não foi possível carregar os locatários.");
+
+  const nomes = new Map((locatarios ?? []).map((l) => [l.id, l.full_name]));
+  for (const c of contratos ?? []) {
+    const nome = nomes.get(c.tenant_id);
+    if (nome) mapa.set(c.property_id, nome);
+  }
+  return mapa;
+}

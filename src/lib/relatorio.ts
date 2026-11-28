@@ -101,6 +101,7 @@ async function calcularMes(ownerId: number, competencia: string, taxaBps: number
     return {
       contratoId: c.contratoId,
       locatario: c.tenantId !== null ? inquilinos.get(c.tenantId)?.nome ?? `Inquilino ${c.tenantId}` : "—",
+      locatarioDocumento: c.tenantId !== null ? inquilinos.get(c.tenantId)?.documento ?? null : null,
       imovel: imovel ? `${imovel.codigo}${imovel.tipo ? ` · ${imovel.tipo}` : ""}` : "—",
       imovelId: c.propertyId ?? 0,
       aluguelCentavos: c.aluguelCentavos,

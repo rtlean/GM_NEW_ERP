@@ -4,6 +4,7 @@ import { formatarReais } from "@/lib/dinheiro";
 import { listarLocadoresParaPainel } from "@/lib/locadores";
 import { listarImoveisDoLocador } from "@/lib/imoveis";
 import { contarLancamentosPorLocador, listarCategorias, listarLancamentos } from "@/lib/lancamentos";
+import { locatarioAtivoPorImovel } from "@/lib/contratos";
 import { competenciaParaTexto, competenciaValida } from "@/lib/lancamentos-regras";
 import { competenciaAtual } from "@/lib/contratos-aluguel-regras";
 import { hojeSaoPaulo } from "@/lib/contratos-encerrar-regras";
@@ -45,7 +46,11 @@ export default async function PaginaLancamentos({ searchParams }: { searchParams
   let edicao: DadosEdicao | null = null;
   if (selecionado) {
     const [imoveisDoLocador, lancamentos] = await Promise.all([listarImoveisDoLocador(selecionado.id), listarLancamentos(selecionado.id, competencia)]);
-    imoveis = imoveisDoLocador.map((i) => ({ id: i.id, rotulo: rotuloImovel(i) }));
+    const locatarioPorImovel = await locatarioAtivoPorImovel(imoveisDoLocador.map((i) => i.id));
+    imoveis = imoveisDoLocador.map((i) => {
+      const locatario = locatarioPorImovel.get(i.id);
+      return { id: i.id, rotulo: locatario ? `${locatario} · ${rotuloImovel(i)}` : rotuloImovel(i) };
+    });
     aluguelsCadastrados = imoveisDoLocador.reduce((soma, i) => soma + i.aluguelCentavos, 0);
     itens = lancamentos;
     const alvo = editar ? lancamentos.find((l) => l.id === Number(editar)) : undefined;
