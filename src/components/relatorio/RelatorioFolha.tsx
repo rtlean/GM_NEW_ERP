@@ -309,7 +309,7 @@ const ESTILO_FOLHA = `
 .desempenho { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
 .grafico { width: 100%; height: 160px; }
 @page { size: A4 landscape; margin: 0; }
-@media print { body * { visibility: hidden; } .area-impressao, .area-impressao * { visibility: visible; } .area-impressao { position: absolute; left: 0; top: 0; width: 297mm; } .no-print { display: none !important; } }
+@media print { body * { visibility: hidden; } .area-impressao, .area-impressao * { visibility: visible; -webkit-print-color-adjust: exact; print-color-adjust: exact; } .area-impressao { position: absolute; left: 0; top: 0; width: 297mm; } .no-print { display: none !important; } }
 `;
 
 function dinheiro(centavos: number): string {
