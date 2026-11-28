@@ -42,6 +42,7 @@ export function RelatorioFolha({ r }: { r: RelatorioLocador }) {
           <h3 className="faixa-cinza">DESEMPENHO DAS LOCAÇÕES DO LOCADOR</h3>
           <Desempenho d={r.desempenho} />
         </div>
+        <RodapeFolha />
       </section>
 
       <section className="pagina">
@@ -61,6 +62,7 @@ export function RelatorioFolha({ r }: { r: RelatorioLocador }) {
           linhas={r.pendencias.map((l: LinhaLocatario) => [<LocatarioCelula key="loc" nome={l.locatario} documento={l.locatarioDocumento} />, l.imovel, dinheiro(l.aluguelCentavos), data(l.vencimento), rotuloStatus(l.status), data(l.dataPagamento), dinheiro(l.valorTotalCentavos), dinheiro(l.pendenciaCentavos)])}
           vazio="Nenhuma pendência neste mês."
         />
+        <RodapeFolha />
       </section>
 
       <section className="pagina">
@@ -110,6 +112,7 @@ export function RelatorioFolha({ r }: { r: RelatorioLocador }) {
             <IndicadoresDesempenho d={r.desempenho} />
           </div>
         </div>
+        <RodapeFolha />
       </section>
     </div>
   );
@@ -207,6 +210,17 @@ function Desempenho({ d }: { d: DesempenhoLocador }) {
   );
 }
 
+function RodapeFolha() {
+  return (
+    <footer className="rodape-folha">
+      <strong>GM SOLUÇÕES IMOBILIÁRIAS</strong>
+      <div>RUA NICOLAU SCHUANS, Nº 51, SALA 08, GALERIA RIO, SANTO ANTÔNIO, RIO BANANAL – ES, CEP 29920-000</div>
+      <div>WHATSAPP (27) 99512-5004 • CONTATO@GMSOLUCOESIMOBILIARIAS.COM.BR</div>
+      <div>ATENDEMOS ES-MG-BA</div>
+    </footer>
+  );
+}
+
 function Tabela({ titulo, colunas, larguras, linhas, rodape, vazio }: { titulo: string; colunas: string[]; larguras: string[]; linhas: ReactNode[][]; rodape?: string[][]; vazio?: string }) {
   return (
     <section className="tabela-bloco">
@@ -287,11 +301,13 @@ const ESTILO_FOLHA = `
 .campo strong { font-variant-numeric: tabular-nums; }
 .lista-campos { display: flex; flex-direction: column; }
 .nota { margin: 0; color: #4F5B72; font-size: 9px; }
+.rodape-folha { margin-top: auto; padding-top: 6px; border-top: 1px solid #C9A227; text-align: center; color: #1A365D; font-size: 8px; line-height: 1.4; }
+.rodape-folha strong { font-size: 9px; }
 .duas-colunas { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; align-items: start; }
 .coluna-largura { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .bloco-desempenho { display: flex; flex-direction: column; gap: 6px; }
 .desempenho { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
-.grafico { width: 100%; height: 190px; }
+.grafico { width: 100%; height: 160px; }
 @page { size: A4 landscape; margin: 0; }
 @media print { body * { visibility: hidden; } .area-impressao, .area-impressao * { visibility: visible; } .area-impressao { position: absolute; left: 0; top: 0; width: 297mm; } .no-print { display: none !important; } }
 `;
