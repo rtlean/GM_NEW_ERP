@@ -277,7 +277,7 @@ const ESTILO_FOLHA = `
 .tabela-bloco { display: flex; flex-direction: column; }
 .tabela { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 9px; }
 .tabela th, .tabela td { border: 1px solid #8D99AE; padding: 2px 3px; text-align: left; vertical-align: top; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
-.tabela th { background: #F6F8FC; color: #1A365D; font-weight: 700; }
+.tabela th { background: #F6F8FC; color: #1A365D; font-weight: 700; text-align: center; vertical-align: middle; font-size: 7.5px; line-height: 1.2; padding: 3px 1px; letter-spacing: 0; overflow-wrap: normal; word-break: normal; hyphens: none; }
 .tabela td.vazio { color: #4F5B72; text-align: center; }
 .tabela tr.total td { font-weight: 700; background: #D9D9D9; }
 .documento { display: block; color: #4F5B72; font-size: 8px; }
