@@ -248,6 +248,16 @@ export async function concluirTrocaDeSenha(email: string): Promise<void> {
   if (error) throw error;
 }
 
+/** Marca a conta para trocar a senha no próximo acesso (usado depois do link de recuperação). */
+export async function exigirTrocaDeSenha(email: string): Promise<void> {
+  const db = obterClienteServidor();
+  const { error } = await db
+    .from("users")
+    .update({ must_change_password: true, updated_at: new Date().toISOString() })
+    .eq("email", email.trim().toLowerCase());
+  if (error) throw error;
+}
+
 /** Id do usuário com este e-mail, se ele pertencer à empresa. Usado para gravar quem fez cada ação na auditoria. */
 export async function idDoUsuarioPorEmail(email: string): Promise<number | null> {
   const db = obterClienteServidor();

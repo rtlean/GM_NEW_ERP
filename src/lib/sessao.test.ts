@@ -36,3 +36,13 @@ describe("iatDoToken", () => {
     expect(iatDoToken("a.%%%.c")).toBeNull();
   });
 });
+
+describe("rotaPublica: link de recuperação", () => {
+  it("deixa o link de confirmação de senha aberto sem login", () => {
+    expect(rotaPublica("/auth/confirmar")).toBe(true);
+  });
+
+  it("não deixa a tela de usuários aberta sem login", () => {
+    expect(rotaPublica("/usuarios")).toBe(false);
+  });
+});
