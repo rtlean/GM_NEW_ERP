@@ -8,7 +8,6 @@ import { alterarConferenciaAction } from "./actions";
 import { dataHoraTexto, podeMarcarConferencia } from "@/lib/relatorio-regras";
 import { RelatorioFolha } from "@/components/relatorio/RelatorioFolha";
 import { BotaoImprimir } from "@/components/relatorio/BotaoImprimir";
-import { BotaoCompartilharPdf } from "@/components/relatorio/BotaoCompartilharPdf";
 import { formatarReais } from "@/lib/dinheiro";
 
 // Relatório mensal (US-5.1 a 5.3), layout do design RelatorioMensal.dc.html.
@@ -21,9 +20,6 @@ export default async function PaginaRelatorio({ searchParams }: { searchParams: 
   const locadores = await listarLocadoresDoRelatorio(competencia);
   const escolhido = Number(dono) || locadores[0]?.id;
   const relatorio = escolhido ? await montarRelatorio(escolhido, competencia) : null;
-  const texto = relatorio
-    ? `Olá! Segue o relatório mensal de locação de ${competenciaParaTexto(competencia)} de ${relatorio.locador.nome}. O PDF vai em anexo.`
-    : "";
   const podeConferir = podeMarcarConferencia(await perfilAtual());
   const conferencia = relatorio?.conferencia;
   const nomeArquivo = relatorio ? `Relatorio_${relatorio.locador.nome.replace(/[^\p{L}\p{N}]+/gu, "_")}_${competencia}` : "Relatorio";
@@ -65,7 +61,6 @@ export default async function PaginaRelatorio({ searchParams }: { searchParams: 
           {relatorio ? (
             <>
               <BotaoImprimir nomeArquivo={nomeArquivo} />
-              <BotaoCompartilharPdf alvoId="area-pdf" nomeArquivo={nomeArquivo} assunto={`Relatório mensal de locação ${competencia}`} texto={texto} />
             </>
           ) : null}
         </div>

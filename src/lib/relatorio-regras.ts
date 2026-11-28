@@ -38,6 +38,8 @@ export type DespesaRelatorio = { categoria: CategoriaDespesa; valorCentavos: num
 export type CobrancaRelatorio = {
   contratoId: number;
   locatario: string;
+  /** CPF ou CNPJ do locatário, como cadastrado. */
+  locatarioDocumento?: string | null;
   imovel: string;
   imovelId: number;
   aluguelCentavos: number;
@@ -52,6 +54,7 @@ export type CobrancaRelatorio = {
 export type LinhaLocatario = {
   numero: number;
   locatario: string;
+  locatarioDocumento: string | null;
   imovel: string;
   aluguelCentavos: number;
   vencimento: string | null;
@@ -79,6 +82,7 @@ export function montarLinhaLocatario(c: CobrancaRelatorio, numero: number, taxaB
   return {
     numero,
     locatario: c.locatario,
+    locatarioDocumento: c.locatarioDocumento ?? null,
     imovel: c.imovel,
     aluguelCentavos: c.aluguelCentavos,
     vencimento: c.vencimento,
@@ -97,7 +101,17 @@ export function montarLinhaLocatario(c: CobrancaRelatorio, numero: number, taxaB
 }
 
 /** Rateio de água, luz e limpeza cobrados do inquilino, por imóvel. */
-export type LinhaRateio = { numero: number; inquilino: string; aluguelCentavos: number; aguaCentavos: number; luzCentavos: number; limpezaCentavos: number; outrasCentavos: number; valorPagoCentavos: number; totalCentavos: number };
+export type LinhaRateio = { numero: number; inquilino: string; inquilinoDocumento: string | null; aluguelCentavos: number; aguaCentavos: number; luzCentavos: number; limpezaCentavos: number; outrasCentavos: number; valorPagoCentavos: number; totalCentavos: number };
+
+/** CPF (11 dígitos) ou CNPJ (14 dígitos) com máscara; outro valor sai como foi cadastrado; vazio vira traço. */
+export function formatarDocumento(documento: string | null | undefined): string {
+  const original = (documento ?? "").trim();
+  if (!original) return "—";
+  const digitos = original.replace(/\D/g, "");
+  if (digitos.length === 11) return digitos.replace(/^(\d{3})(\d{3})(\d{3})(\d{2})$/, "$1.$2.$3-$4");
+  if (digitos.length === 14) return digitos.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/, "$1.$2.$3/$4-$5");
+  return original;
+}
 
 export function montarRateio(c: CobrancaRelatorio, numero: number, despesas: DespesaRelatorio[]): LinhaRateio {
   const soma = (cat: CategoriaDespesa) =>
@@ -113,6 +127,7 @@ export function montarRateio(c: CobrancaRelatorio, numero: number, despesas: Des
   return {
     numero,
     inquilino: c.locatario,
+    inquilinoDocumento: c.locatarioDocumento ?? null,
     aluguelCentavos: c.aluguelCentavos,
     aguaCentavos,
     luzCentavos,

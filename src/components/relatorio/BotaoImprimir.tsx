@@ -1,6 +1,6 @@
 "use client";
 
-// Baixar PDF: abre a impressão do navegador, já em A4 paisagem (US-5.3).
+// Imprimir / Salvar PDF: abre a impressão do navegador, já em A4 paisagem (US-5.3).
 export function BotaoImprimir({ nomeArquivo }: { nomeArquivo: string }) {
   return (
     <button
@@ -14,7 +14,7 @@ export function BotaoImprimir({ nomeArquivo }: { nomeArquivo: string }) {
       }}
       className="min-h-11 rounded-[10px] bg-navy px-4 text-[14px] font-bold text-white"
     >
-      Baixar PDF
+      Imprimir / Salvar PDF
     </button>
   );
 }
