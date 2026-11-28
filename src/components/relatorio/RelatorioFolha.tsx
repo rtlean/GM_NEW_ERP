@@ -1,10 +1,11 @@
+import type { ReactNode } from "react";
 import { formatarReais } from "@/lib/dinheiro";
-import { cidadeComUf, dataHoraTexto, rotuloStatus, type LinhaLocatario, type LinhaRateio } from "@/lib/relatorio-regras";
+import { cidadeComUf, formatarDocumento, rotuloStatus, type LinhaLocatario, type LinhaRateio } from "@/lib/relatorio-regras";
 import type { DesempenhoLocador, RelatorioLocador } from "@/lib/relatorio";
 
-// Folha do relatório, layout do design RelatorioPDF.dc.html: cinco páginas A4 paisagem (1123 x 794 px).
-// Cada página tem o mesmo cabeçalho (logo, linha dourada, proprietário e cidade). Os números vêm de lib/relatorio.
-// A página de Desempenho mostra só o que o sistema calcula; sem regra definida, o item não aparece.
+// Folha do relatório (PDF), em páginas A4 paisagem (1123 x 794 px), com o conteúdo distribuído para aproveitar cada página.
+// Página 1: locatários e totais. Página 2: rateio e pendências. Página 3: resumo, despesas, conta de repasse e desempenho.
+// Não mostra quem conferiu o relatório: isso fica só na tela de controle.
 export function RelatorioFolha({ r }: { r: RelatorioLocador }) {
   const mes = competenciaTexto(r.competencia);
   const multas = r.linhas.reduce((s, l) => s + (l.boletoCentavos - l.aluguelCentavos), 0);
@@ -13,7 +14,6 @@ export function RelatorioFolha({ r }: { r: RelatorioLocador }) {
   const totalDespesas = r.despesasDoLocador.reduce((s, d) => s + d.valorCentavos, 0);
   const totalPagoAluguel = r.linhas.reduce((s, l) => s + l.pagoAluguelCentavos, 0);
   const totalValorTotal = r.linhas.reduce((s, l) => s + l.totalCentavos, 0);
-  const cabecalho = <Cabecalho r={r} />;
 
   return (
     <div className="area-impressao">
@@ -23,10 +23,10 @@ export function RelatorioFolha({ r }: { r: RelatorioLocador }) {
         <Cabecalho r={r} comFaixa mesExtenso={mesExtenso(r.competencia)} />
         <Tabela
           titulo="Locatários"
-          larguras={["3%", "13%", "11%", "6%", "6%", "5%", "5%", "5%", "5%", "5%", "6.5%", "5%", "6%", "6%", "6%", "6%"]}
+          larguras={["3%", "15%", "11%", "6%", "6%", "5%", "5%", "5%", "5%", "5%", "6.5%", "5%", "6%", "6%", "6%", "6%"]}
           colunas={["Nº", "Locatário", "Imóvel", "Valor locação", "Vencimento", "Status", "Seguro imóvel", "Seguro fiança", "Taxa de pintura", "Valor pendência", "Data pagamento", "Total taxas", "Pago aluguel", "Valor total", "Total", "Valor boleto"]}
           linhas={r.linhas.map((l) => [
-            l.numero, l.locatario, l.imovel, dinheiro(l.aluguelCentavos), data(l.vencimento), rotuloStatus(l.status),
+            l.numero, <LocatarioCelula key="loc" nome={l.locatario} documento={l.locatarioDocumento} />, l.imovel, dinheiro(l.aluguelCentavos), data(l.vencimento), rotuloStatus(l.status),
             dinheiro(l.seguroImovelCentavos), dinheiro(l.seguroFiancaCentavos), dinheiro(l.pinturaCentavos), dinheiro(l.pendenciaCentavos),
             data(l.dataPagamento), dinheiro(l.taxaCentavos), dinheiro(l.pagoAluguelCentavos), dinheiro(l.valorTotalCentavos), dinheiro(l.totalCentavos), dinheiro(l.boletoCentavos),
           ])}
@@ -38,15 +38,19 @@ export function RelatorioFolha({ r }: { r: RelatorioLocador }) {
           <Campo rotulo="VALOR LÍQUIDO RECEBIDO" valor={dinheiro(r.resumo.totalRecebido)} />
           <Campo rotulo="VALOR BOLETO" valor={dinheiro(r.resumo.totalBoleto)} />
         </div>
+        <div className="bloco-desempenho">
+          <h3 className="faixa-cinza">DESEMPENHO DAS LOCAÇÕES DO LOCADOR</h3>
+          <Desempenho d={r.desempenho} />
+        </div>
       </section>
 
       <section className="pagina">
-        {cabecalho}
+        <Cabecalho r={r} />
         <Tabela
           titulo="Relação de rateio de água, luz, taxa de limpeza"
           larguras={["5%", "25%", "12%", "12%", "12%", "12%", "10%", "12%", "10%"]}
           colunas={["Nº", "Inquilino", "Aluguel", "Água", "Luz", "Taxa de limpeza", "Outras", "Valor pago", "Total"]}
-          linhas={r.rateio.map((x) => [x.numero, x.inquilino, dinheiro(x.aluguelCentavos), dinheiro(x.aguaCentavos), dinheiro(x.luzCentavos), dinheiro(x.limpezaCentavos), dinheiro(x.outrasCentavos), dinheiro(x.valorPagoCentavos), dinheiro(x.totalCentavos)])}
+          linhas={r.rateio.map((x) => [x.numero, <LocatarioCelula key="inq" nome={x.inquilino} documento={x.inquilinoDocumento} />, dinheiro(x.aluguelCentavos), dinheiro(x.aguaCentavos), dinheiro(x.luzCentavos), dinheiro(x.limpezaCentavos), dinheiro(x.outrasCentavos), dinheiro(x.valorPagoCentavos), dinheiro(x.totalCentavos)])}
           rodape={[["TOTAL", "", dinheiro(r.rateio.reduce((s, x) => s + x.aluguelCentavos, 0)), dinheiro(somaRateio("aguaCentavos")), dinheiro(somaRateio("luzCentavos")), dinheiro(somaRateio("limpezaCentavos")), dinheiro(somaRateio("outrasCentavos")), dinheiro(r.rateio.reduce((s, x) => s + x.valorPagoCentavos, 0)), dinheiro(r.rateio.reduce((s, x) => s + x.totalCentavos, 0))]]}
         />
         <p className="nota">O rateio é cobrado do inquilino à parte do aluguel fixo e entra como arrecadado quando o lançamento do mês está pago.</p>
@@ -54,13 +58,13 @@ export function RelatorioFolha({ r }: { r: RelatorioLocador }) {
           titulo="Pendências detalhadas"
           larguras={["20%", "18%", "11%", "11%", "10%", "11%", "9%", "10%"]}
           colunas={["Inquilino", "Imóvel", "Valor locação", "Vencimento", "Status", "Data pagamento", "Valor pago", "Valor pendente"]}
-          linhas={r.pendencias.map((l: LinhaLocatario) => [l.locatario, l.imovel, dinheiro(l.aluguelCentavos), data(l.vencimento), rotuloStatus(l.status), data(l.dataPagamento), dinheiro(l.valorTotalCentavos), dinheiro(l.pendenciaCentavos)])}
+          linhas={r.pendencias.map((l: LinhaLocatario) => [<LocatarioCelula key="loc" nome={l.locatario} documento={l.locatarioDocumento} />, l.imovel, dinheiro(l.aluguelCentavos), data(l.vencimento), rotuloStatus(l.status), data(l.dataPagamento), dinheiro(l.valorTotalCentavos), dinheiro(l.pendenciaCentavos)])}
           vazio="Nenhuma pendência neste mês."
         />
       </section>
 
       <section className="pagina">
-        {cabecalho}
+        <Cabecalho r={r} />
         <div className="duas-colunas">
           <div className="coluna-largura">
             <h3 className="faixa-cinza verde">RESUMO FINAL – {mes}</h3>
@@ -80,6 +84,13 @@ export function RelatorioFolha({ r }: { r: RelatorioLocador }) {
               <Campo rotulo="Acréscimos (multas) da competência" valor={dinheiro(multas)} />
               <Campo rotulo="Total de locação, água, luz, taxa de limpeza" valor={dinheiro(r.rateio.reduce((s, x) => s + x.aluguelCentavos, 0) + somaRateio("aguaCentavos") + somaRateio("luzCentavos") + somaRateio("limpezaCentavos"))} />
             </div>
+            <h3 className="faixa-cinza">CONTA PARA REPASSE</h3>
+            <div className="lista-campos">
+              <Campo rotulo="Banco" valor={r.locador.banco ?? "—"} />
+              <Campo rotulo="Agência" valor={r.locador.agencia ?? "—"} />
+              <Campo rotulo="Conta" valor={r.locador.conta ?? "—"} />
+              <Campo rotulo="Chave Pix" valor={r.locador.pix ?? "—"} />
+            </div>
           </div>
           <div className="coluna-largura">
             <Tabela
@@ -87,7 +98,6 @@ export function RelatorioFolha({ r }: { r: RelatorioLocador }) {
               larguras={["60%", "20%", "20%"]}
               colunas={["Descrição", "Data", "Valor"]}
               linhas={r.despesasDoLocador.map((d) => [d.descricao, data(d.data), dinheiro(d.valorCentavos)])}
-              rodape={[["TOTAL DESPESA DO MÊS", "", dinheiro(totalDespesas)]]}
               vazio="Nenhuma despesa cobrada do locador neste mês."
             />
             <div className="lista-campos">
@@ -96,27 +106,22 @@ export function RelatorioFolha({ r }: { r: RelatorioLocador }) {
               <Campo rotulo="Valor líquido a repassar" valor={dinheiro(r.resumo.totalAPagar)} />
               <Campo rotulo="Data do repasse" valor={data(r.repasseLiberadoEm)} />
             </div>
+            <h3 className="faixa-cinza">INDICADORES DE DESEMPENHO</h3>
+            <IndicadoresDesempenho d={r.desempenho} />
           </div>
         </div>
       </section>
-
-      <section className="pagina">
-        {cabecalho}
-        <h3 className="faixa-cinza">CONTA PARA REPASSE</h3>
-        <div className="lista-campos">
-          <Campo rotulo="Banco" valor={r.locador.banco ?? "—"} />
-          <Campo rotulo="Agência" valor={r.locador.agencia ?? "—"} />
-          <Campo rotulo="Conta" valor={r.locador.conta ?? "—"} />
-          <Campo rotulo="Chave Pix" valor={r.locador.pix ?? "—"} />
-        </div>
-      </section>
-
-      <section className="pagina">
-        {cabecalho}
-        <h2 className="titulo-pagina">DESEMPENHO DAS LOCAÇÕES DO LOCADOR</h2>
-        <Desempenho d={r.desempenho} />
-      </section>
     </div>
+  );
+}
+
+/** Nome do locatário com o CPF ou CNPJ logo abaixo. */
+function LocatarioCelula({ nome, documento }: { nome: string; documento: string | null }) {
+  return (
+    <>
+      {nome}
+      <span className="documento">{formatarDocumento(documento)}</span>
+    </>
   );
 }
 
@@ -147,13 +152,18 @@ function Cabecalho({ r, comFaixa = false, mesExtenso: mes = "" }: { r: Relatorio
           <strong className="nome-id">{cidadeComUf(r.locador.cidade, r.locador.uf)}</strong>
         </div>
       </div>
-      {r.conferencia.conferido ? (
-        <div className="conferido">
-          CONFERIDO{r.conferencia.conferidoPor ? ` por ${r.conferencia.conferidoPor}` : ""}
-          {r.conferencia.conferidoEm ? ` em ${dataHoraTexto(r.conferencia.conferidoEm)}` : ""}
-        </div>
-      ) : null}
     </header>
+  );
+}
+
+function IndicadoresDesempenho({ d }: { d: DesempenhoLocador }) {
+  return (
+    <div className="lista-campos">
+      <Campo rotulo="Receita atual (recebido no mês)" valor={dinheiro(d.meses[d.meses.length - 1].recebido ?? 0)} />
+      <Campo rotulo="Variação em relação ao mês anterior" valor={d.variacaoMesAnteriorBps === null ? "Sem mês anterior para comparação" : percentual(d.variacaoMesAnteriorBps)} />
+      <Campo rotulo="Locatários ativos" valor={String(d.locatariosAtivos)} />
+      <Campo rotulo="Índice de recebimento" valor={percentual(d.indiceRecebimentoBps)} />
+    </div>
   );
 }
 
@@ -193,21 +203,11 @@ function Desempenho({ d }: { d: DesempenhoLocador }) {
           <Campo rotulo="Taxa de ocupação" valor={percentual(d.ocupacaoBps)} />
         </div>
       </div>
-
-      <div className="indicadores">
-        <h3 className="faixa-cinza">Indicadores de desempenho</h3>
-        <div className="lista-campos">
-          <Campo rotulo="Receita atual (recebido no mês)" valor={dinheiro(d.meses[d.meses.length - 1].recebido ?? 0)} />
-          <Campo rotulo="Variação em relação ao mês anterior" valor={d.variacaoMesAnteriorBps === null ? "Sem mês anterior para comparação" : percentual(d.variacaoMesAnteriorBps)} />
-          <Campo rotulo="Locatários ativos" valor={String(d.locatariosAtivos)} />
-          <Campo rotulo="Índice de recebimento" valor={percentual(d.indiceRecebimentoBps)} />
-        </div>
-      </div>
     </div>
   );
 }
 
-function Tabela({ titulo, colunas, larguras, linhas, rodape, vazio }: { titulo: string; colunas: string[]; larguras: string[]; linhas: (string | number)[][]; rodape?: string[][]; vazio?: string }) {
+function Tabela({ titulo, colunas, larguras, linhas, rodape, vazio }: { titulo: string; colunas: string[]; larguras: string[]; linhas: ReactNode[][]; rodape?: string[][]; vazio?: string }) {
   return (
     <section className="tabela-bloco">
       <h3 className="faixa-cinza">{titulo}</h3>
@@ -218,7 +218,7 @@ function Tabela({ titulo, colunas, larguras, linhas, rodape, vazio }: { titulo: 
         <thead>
           <tr>
             {colunas.map((c) => (
-              <th key={c}>{c}</th>
+              <th key={c}>{c.toUpperCase()}</th>
             ))}
           </tr>
         </thead>
@@ -257,11 +257,11 @@ function Campo({ rotulo, valor }: { rotulo: string; valor: string }) {
 
 const ESTILO_FOLHA = `
 .area-impressao { display: flex; flex-direction: column; background: #fff; }
-.pagina { width: 1123px; height: 794px; box-sizing: border-box; padding: 22px 26px; background: #fff; color: #101828;
-  font-family: Arial, Helvetica, sans-serif; font-size: 10px; line-height: 1.3; display: flex; flex-direction: column; gap: 10px; overflow: hidden;
+.pagina { width: 1123px; min-height: 794px; box-sizing: border-box; padding: 22px 26px; background: #fff; color: #101828;
+  font-family: Arial, Helvetica, sans-serif; font-size: 10px; line-height: 1.3; display: flex; flex-direction: column; gap: 8px;
   page-break-after: always; break-after: page; }
 .pagina:last-child { page-break-after: auto; break-after: auto; }
-.cabecalho { display: flex; flex-direction: column; gap: 8px; }
+.cabecalho { display: flex; flex-direction: column; gap: 6px; }
 .linha-cabecalho { display: flex; align-items: center; gap: 8px; height: 58px; }
 .logo { width: 150px; height: 44px; object-fit: contain; flex: 0 0 auto; }
 .barra-inclinada { width: 3px; height: 54px; background: #C9A227; transform: skewX(-20deg); flex: 0 0 auto; }
@@ -272,8 +272,6 @@ const ESTILO_FOLHA = `
 .divisor-dourado { width: 1px; background: #C9A227; }
 .rotulo-id { display: block; color: #4F5B72; font-size: 9px; }
 .nome-id { font-size: 11px; }
-.conferido { font-size: 9px; font-weight: 700; color: #17694A; }
-.titulo-pagina { margin: 0; font: 700 14px Arial, Helvetica, sans-serif; color: #002356; }
 .faixa-cinza { margin: 0; padding: 4px; background: #DCE6F1; color: #1A365D; font: 700 11px Arial, Helvetica, sans-serif; text-align: center; }
 .faixa-cinza.verde { background: #92D050; }
 .tabela-bloco { display: flex; flex-direction: column; }
@@ -282,17 +280,18 @@ const ESTILO_FOLHA = `
 .tabela th { background: #F6F8FC; color: #1A365D; font-weight: 700; }
 .tabela td.vazio { color: #4F5B72; text-align: center; }
 .tabela tr.total td { font-weight: 700; background: #D9D9D9; }
+.documento { display: block; color: #4F5B72; font-size: 8px; }
 .campos-linha { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
 .campo { display: flex; justify-content: space-between; gap: 8px; border-bottom: 1px solid #E8ECF3; padding: 2px 0; }
 .campo span { color: #4F5B72; }
 .campo strong { font-variant-numeric: tabular-nums; }
 .lista-campos { display: flex; flex-direction: column; }
 .nota { margin: 0; color: #4F5B72; font-size: 9px; }
-.duas-colunas { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
-.coluna-largura { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.duas-colunas { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; align-items: start; }
+.coluna-largura { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.bloco-desempenho { display: flex; flex-direction: column; gap: 6px; }
 .desempenho { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
 .grafico { width: 100%; height: 190px; }
-.indicadores { grid-column: span 2; display: flex; flex-direction: column; gap: 8px; }
 @page { size: A4 landscape; margin: 0; }
 @media print { body * { visibility: hidden; } .area-impressao, .area-impressao * { visibility: visible; } .area-impressao { position: absolute; left: 0; top: 0; width: 297mm; } .no-print { display: none !important; } }
 `;

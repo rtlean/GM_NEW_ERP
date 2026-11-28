@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { aluguelPago, classificarCategoria, montarLinhaLocatario, montarRateio, resumoRelatorio, rotuloStatus, taxaDaLinha, type CobrancaRelatorio, type DespesaRelatorio } from "./relatorio-regras";
+import { aluguelPago, classificarCategoria, formatarDocumento, montarLinhaLocatario, montarRateio, resumoRelatorio, rotuloStatus, taxaDaLinha, type CobrancaRelatorio, type DespesaRelatorio } from "./relatorio-regras";
 import { competenciasAnteriores, variacaoBps, razaoBps } from "./relatorio-regras";
 
 const cobranca = (over: Partial<CobrancaRelatorio> = {}): CobrancaRelatorio => ({
@@ -132,3 +132,34 @@ describe("data da conferência", () => {
   });
 });
 
+
+describe("formatarDocumento", () => {
+  it("formata CPF com máscara", () => {
+    expect(formatarDocumento("52998224725")).toBe("529.982.247-25");
+  });
+
+  it("formata CNPJ com máscara", () => {
+    expect(formatarDocumento("11222333000181")).toBe("11.222.333/0001-81");
+  });
+
+  it("aceita documento já com máscara", () => {
+    expect(formatarDocumento("529.982.247-25")).toBe("529.982.247-25");
+  });
+
+  it("vazio vira traço", () => {
+    expect(formatarDocumento(null)).toBe("—");
+    expect(formatarDocumento("  ")).toBe("—");
+  });
+
+  it("documento de tamanho inesperado sai como foi cadastrado", () => {
+    expect(formatarDocumento("12345")).toBe("12345");
+  });
+});
+
+describe("documento do locatário nas linhas do relatório", () => {
+  it("copia o documento para a linha do quadro e do rateio", () => {
+    const c = cobranca({ locatarioDocumento: "52998224725" });
+    expect(montarLinhaLocatario(c, 1, 1000, []).locatarioDocumento).toBe("52998224725");
+    expect(montarRateio(c, 1, []).inquilinoDocumento).toBe("52998224725");
+  });
+});
