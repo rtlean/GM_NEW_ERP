@@ -22,22 +22,37 @@ type Trabalho = {
 };
 
 async function gerarPdf(alvoId: string, nomeArquivo: string): Promise<Blob> {
-  const elemento = document.getElementById(alvoId);
-  if (!elemento) throw new Error("Relatório não encontrado na tela.");
-  const modulo = await import("html2pdf.js");
-  const trabalho: Trabalho = modulo.default();
-  return trabalho
-    .set({
-      margin: 0,
-      filename: `${nomeArquivo}.pdf`,
-      image: { type: "jpeg", quality: 0.98 },
-      html2canvas: { scale: 2, useCORS: true, backgroundColor: "#ffffff" },
-      jsPDF: { unit: "px", format: [1123, 794], orientation: "landscape" },
-      pagebreak: { mode: ["css", "legacy"] },
-    })
-    .from(elemento)
-    .toPdf()
-    .output("blob");
+  const original = document.getElementById(alvoId);
+  if (!original) throw new Error("Relatório não encontrado na tela.");
+
+  // Copia a folha para uma área fixa de 1123px no topo da página. Assim o PDF não depende
+  // da largura da tela, do rolamento horizontal nem do recorte da prévia.
+  const invólucro = document.createElement("div");
+  invólucro.style.cssText = "position:fixed;left:0;top:0;width:1123px;z-index:-1;pointer-events:none;background:#fff";
+  const copia = original.cloneNode(true) as HTMLElement;
+  copia.removeAttribute("id");
+  copia.style.cssText = "width:1123px;max-width:none;margin:0;box-shadow:none;border-radius:0";
+  invólucro.appendChild(copia);
+  document.body.appendChild(invólucro);
+
+  try {
+    const modulo = await import("html2pdf.js");
+    const trabalho: Trabalho = modulo.default();
+    return await trabalho
+      .set({
+        margin: 0,
+        filename: `${nomeArquivo}.pdf`,
+        image: { type: "jpeg", quality: 0.98 },
+        html2canvas: { scale: 2, useCORS: true, backgroundColor: "#ffffff", windowWidth: 1123, scrollX: 0, scrollY: 0, x: 0, y: 0 },
+        jsPDF: { unit: "px", format: [1123, 794], orientation: "landscape" },
+        pagebreak: { mode: ["css", "legacy"] },
+      })
+      .from(copia)
+      .toPdf()
+      .output("blob");
+  } finally {
+    invólucro.remove();
+  }
 }
 
 export function BotaoCompartilharPdf({ alvoId, nomeArquivo, assunto, texto }: Props) {
