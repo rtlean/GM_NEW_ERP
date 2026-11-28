@@ -24,7 +24,7 @@ export function RelatorioFolha({ r }: { r: RelatorioLocador }) {
         <Tabela
           titulo="Locatários"
           larguras={["3%", "15%", "11%", "6%", "6%", "5%", "5%", "5%", "5%", "5%", "6.5%", "5%", "6%", "6%", "6%", "6%"]}
-          colunas={["Nº", "Locatário", "Imóvel", "Valor locação", "Vencimento", "Status", "Seguro imóvel", "Seguro fiança", "Taxa de pintura", "Valor pendência", "Data pagamento", "Total taxas", "Pago aluguel", "Valor total", "Total", "Valor boleto"]}
+          colunas={["Nº", "Locatário", "Imóvel", "R$ locação", "Vencimento", "Status", "Seguro imóvel", "Seguro fiança", "Taxa de pintura", "R$ pendência", "Data pagamento", "Total taxas", "Pago aluguel", "R$ total", "Total", "R$ boleto"]}
           linhas={r.linhas.map((l) => [
             l.numero, <LocatarioCelula key="loc" nome={l.locatario} documento={l.locatarioDocumento} />, l.imovel, dinheiro(l.aluguelCentavos), data(l.vencimento), rotuloStatus(l.status),
             dinheiro(l.seguroImovelCentavos), dinheiro(l.seguroFiancaCentavos), dinheiro(l.pinturaCentavos), dinheiro(l.pendenciaCentavos),
@@ -36,7 +36,7 @@ export function RelatorioFolha({ r }: { r: RelatorioLocador }) {
           <Campo rotulo="TOTAL" valor={dinheiro(r.resumo.totalRecebido)} />
           <Campo rotulo="VALOR PENDENTE DO MÊS" valor={dinheiro(r.resumo.totalPendente)} />
           <Campo rotulo="VALOR LÍQUIDO RECEBIDO" valor={dinheiro(r.resumo.totalRecebido)} />
-          <Campo rotulo="VALOR BOLETO" valor={dinheiro(r.resumo.totalBoleto)} />
+          <Campo rotulo="R$ BOLETO" valor={dinheiro(r.resumo.totalBoleto)} />
         </div>
         <div className="bloco-desempenho">
           <h3 className="faixa-cinza">DESEMPENHO DAS LOCAÇÕES DO LOCADOR</h3>
@@ -57,7 +57,7 @@ export function RelatorioFolha({ r }: { r: RelatorioLocador }) {
         <Tabela
           titulo="Pendências detalhadas"
           larguras={["20%", "18%", "11%", "11%", "10%", "11%", "9%", "10%"]}
-          colunas={["Inquilino", "Imóvel", "Valor locação", "Vencimento", "Status", "Data pagamento", "Valor pago", "Valor pendente"]}
+          colunas={["Inquilino", "Imóvel", "R$ locação", "Vencimento", "Status", "Data pagamento", "Valor pago", "Valor pendente"]}
           linhas={r.pendencias.map((l: LinhaLocatario) => [<LocatarioCelula key="loc" nome={l.locatario} documento={l.locatarioDocumento} />, l.imovel, dinheiro(l.aluguelCentavos), data(l.vencimento), rotuloStatus(l.status), data(l.dataPagamento), dinheiro(l.valorTotalCentavos), dinheiro(l.pendenciaCentavos)])}
           vazio="Nenhuma pendência neste mês."
         />
