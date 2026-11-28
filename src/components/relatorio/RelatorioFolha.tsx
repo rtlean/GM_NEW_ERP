@@ -46,7 +46,7 @@ export function RelatorioFolha({ r }: { r: RelatorioLocador }) {
       </section>
 
       <section className="pagina">
-        <Cabecalho r={r} />
+        <Cabecalho r={r} comFaixa mesExtenso={mesExtenso(r.competencia)} />
         <Tabela
           titulo="Relação de rateio de água, luz, taxa de limpeza"
           larguras={["5%", "25%", "12%", "12%", "12%", "12%", "10%", "12%", "10%"]}
@@ -66,7 +66,7 @@ export function RelatorioFolha({ r }: { r: RelatorioLocador }) {
       </section>
 
       <section className="pagina">
-        <Cabecalho r={r} />
+        <Cabecalho r={r} comFaixa mesExtenso={mesExtenso(r.competencia)} />
         <div className="duas-colunas">
           <div className="coluna-largura">
             <h3 className="faixa-cinza verde">RESUMO FINAL – {mes}</h3>
