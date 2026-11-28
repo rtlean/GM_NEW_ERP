@@ -47,7 +47,10 @@ export default async function PaginaLancamentos({ searchParams }: { searchParams
   if (selecionado) {
     const [imoveisDoLocador, lancamentos] = await Promise.all([listarImoveisDoLocador(selecionado.id), listarLancamentos(selecionado.id, competencia)]);
     const locatarioPorImovel = await locatarioAtivoPorImovel(imoveisDoLocador.map((i) => i.id));
-    imoveis = imoveisDoLocador.map((i) => ({ id: i.id, rotulo: locatarioPorImovel.get(i.id) ?? rotuloImovel(i) }));
+    imoveis = imoveisDoLocador.map((i) => {
+      const locatario = locatarioPorImovel.get(i.id);
+      return { id: i.id, rotulo: locatario ? `${locatario} · ${i.codigo ?? i.endereco ?? "Sem código"}` : rotuloImovel(i) };
+    });
     aluguelsCadastrados = imoveisDoLocador.reduce((soma, i) => soma + i.aluguelCentavos, 0);
     itens = lancamentos;
     const alvo = editar ? lancamentos.find((l) => l.id === Number(editar)) : undefined;
