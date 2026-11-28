@@ -28,7 +28,7 @@ async function gerarPdf(alvoId: string, nomeArquivo: string): Promise<Blob> {
   // Copia a folha para uma área fixa de 1123px no topo da página. Assim o PDF não depende
   // da largura da tela, do rolamento horizontal nem do recorte da prévia.
   const invólucro = document.createElement("div");
-  invólucro.style.cssText = "position:fixed;left:0;top:0;width:1123px;z-index:-1;pointer-events:none;background:#fff";
+  invólucro.style.cssText = "position:absolute;left:0;top:0;width:1123px;pointer-events:none;background:#fff";
   const copia = original.cloneNode(true) as HTMLElement;
   copia.removeAttribute("id");
   copia.style.cssText = "width:1123px;max-width:none;margin:0;box-shadow:none;border-radius:0";
@@ -45,7 +45,8 @@ async function gerarPdf(alvoId: string, nomeArquivo: string): Promise<Blob> {
         image: { type: "jpeg", quality: 0.98 },
         html2canvas: { scale: 2, useCORS: true, backgroundColor: "#ffffff", windowWidth: 1123, scrollX: 0, scrollY: 0, x: 0, y: 0 },
         jsPDF: { unit: "px", format: [1123, 794], orientation: "landscape" },
-        pagebreak: { mode: ["css", "legacy"] },
+        // Cada folha já quebra a página pelo CSS; sem quebras extras, não sobram páginas em branco.
+        pagebreak: { mode: [] },
       })
       .from(copia)
       .toPdf()

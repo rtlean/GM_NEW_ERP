@@ -172,7 +172,7 @@ function IndicadoresDesempenho({ d }: { d: DesempenhoLocador }) {
 
 function Desempenho({ d }: { d: DesempenhoLocador }) {
   const maximo = Math.max(1, ...d.meses.flatMap((m) => [m.previsto ?? 0, m.recebido ?? 0]));
-  const alturaMax = 150;
+  const alturaMax = 120;
   const larguraBarra = 14;
   const grupo = 80;
   const largura = grupo * d.meses.length + 20;
@@ -180,7 +180,7 @@ function Desempenho({ d }: { d: DesempenhoLocador }) {
     <div className="desempenho">
       <div className="coluna-largura">
         <h3 className="faixa-cinza">Evolução da receita (6 meses)</h3>
-        <svg role="img" aria-label="Receita prevista e recebida nos seis meses até a competência" viewBox={`0 0 ${largura} 190`} className="grafico">
+        <svg role="img" aria-label="Receita prevista e recebida nos seis meses até a competência" width={largura} height={160} className="grafico">
           {d.meses.map((m, i) => {
             const x = 10 + i * grupo;
             const hP = m.previsto ? Math.round((m.previsto / maximo) * alturaMax) : 0;
