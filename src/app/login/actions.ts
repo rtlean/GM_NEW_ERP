@@ -1,15 +1,28 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { headers } from "next/headers";
 import { criarClienteSessao } from "@/lib/supabase/sessao";
 import { perfilAtual } from "@/lib/acesso";
 import { podeEntrar, precisaTrocarSenha } from "@/lib/permissoes";
 import { senhaAtendeRegras } from "@/lib/senha";
 import { concluirTrocaDeSenha } from "@/lib/usuarios";
 
-/** Pedido de redefinição: o envio de e-mail está fora da v1, então o administrador redefine a senha em Usuários. */
-export async function pedirRedefinicaoAction() {
-  redirect("/login?modo=esqueci&aviso=admin");
+const ENDERECO_PUBLICO = "https://admgmimobiliaria.com.br";
+
+/**
+ * Pedido de redefinição: envia o link de recuperação por e-mail.
+ * Sempre responde a mesma coisa, para não revelar quais e-mails estão cadastrados.
+ */
+export async function pedirRedefinicaoAction(formData: FormData) {
+  const email = String(formData.get("email") ?? "").trim().toLowerCase();
+  if (email) {
+    const origem = (await headers()).get("origin") ?? ENDERECO_PUBLICO;
+    const supabase = await criarClienteSessao();
+    const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: `${origem}/auth/confirmar` });
+    if (error?.status === 429) redirect("/login?modo=esqueci&erro=limite");
+  }
+  redirect("/login?modo=esqueci&aviso=enviado");
 }
 
 /**

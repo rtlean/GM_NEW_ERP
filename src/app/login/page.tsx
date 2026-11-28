@@ -15,14 +15,16 @@ const ERROS: Record<string, string> = {
   regras: "A nova senha precisa ter 10 caracteres ou mais, com letras e números.",
   "ja-trocada": "Esta conta já escolheu a senha. Use Entrar.",
   falha: "Não foi possível trocar a senha. Tente de novo.",
+  link: "Link inválido ou expirado. Peça um novo na tela Redefinir senha.",
+  limite: "Muitos pedidos seguidos. Aguarde alguns minutos e tente de novo.",
 };
 
 const OKS: Record<string, string> = { "senha-trocada": "Senha alterada. Entre com a nova senha." };
-const AVISOS: Record<string, string> = { admin: "Procure o administrador para redefinir sua senha." };
+const AVISOS: Record<string, string> = { enviado: "Se o e-mail estiver cadastrado, você vai receber um link para criar uma nova senha. Confira também a caixa de spam." };
 
 const TITULOS = {
   entrar: ["Entrar", "Acesse o CRM com seu e-mail e senha."],
-  esqueci: ["Redefinir senha", "Informe seu e-mail. O administrador faz a redefinição."],
+  esqueci: ["Redefinir senha", "Informe seu e-mail. Enviaremos um link para criar uma nova senha."],
   primeiro: ["Primeiro acesso", "Troque a senha provisória recebida do administrador."],
 } as const;
 

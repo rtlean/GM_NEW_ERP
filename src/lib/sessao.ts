@@ -1,6 +1,6 @@
 // Regras de caminhos e de sessão (função pura: sem banco e sem cookies).
 
-const CAMINHOS_PUBLICOS = ["/login", "/api/health"];
+const CAMINHOS_PUBLICOS = ["/login", "/api/health", "/auth/confirmar"];
 
 /** Verdadeiro para caminhos que podem ser abertos sem login. */
 export function rotaPublica(caminho: string): boolean {
