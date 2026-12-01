@@ -89,3 +89,8 @@ Arquivo: `supabase/migrations/20261120090000_properties_detalhes_design_imoveis.
 - Desmarcar a conferência muda `conferido` para falso; a linha não é apagada. Cada alteração grava um evento em `audit_events` (relatorio.conferido / relatorio.desconferido).
 - Para desfazer (só se nenhum dado novo tiver sido gravado): `drop table public.relatorio_conferencias;` e `alter table public.owners drop column state;`.
 
+
+### Minutas com várias versões — 2026-12-02 (US-M.4)
+- Migração aditiva `20261202100000_minutas_arquivos.sql`: nova tabela `minutas_arquivos` (várias minutas por locatário, com arquivamento sem apagar) e cópia dos registros de `minutas_locatarios`.
+- `minutas_locatarios` permanece no banco, sem uso pelo sistema.
+- Para desfazer (só se ninguém tiver usado a aba): `drop table public.minutas_arquivos;`.

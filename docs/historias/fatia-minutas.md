@@ -66,3 +66,19 @@ Tamanho: P · Depende de: US-M.2.
 ## Decididos (01/12/2026)
 - Não há botão de remover: a secretária baixa, edita e **substitui** pela minuta preenchida.
 - Locatário sem contrato ativo continua na lista; filtro "Só com contrato ativo".
+
+## US-M.4 — Várias minutas por locatário (feat/us-minutas-multiplas)
+Pedido do dono: um locatário pode ter mais de uma minuta (há casos com mais de 10).
+- Cada envio vira uma minuta nova. Nenhuma é substituída. O arquivo fica guardado com caminho próprio no bucket `contract-drafts`.
+- A tela mostra, para o locatário escolhido, a lista de todas as minutas: data, quem enviou, situação e botão Baixar.
+- A situação na lista principal é a da minuta mais recente.
+- **Arquivar** (só administrador): a minuta sai da lista principal e vai para "Arquivadas", sem ser apagada. **Restaurar** (só administrador) devolve para a lista. Decisão do dono: não há exclusão definitiva, porque as regras do projeto proíbem apagar registros de negócio.
+- Migração aditiva `20261202100000_minutas_arquivos.sql`: cria a tabela `minutas_arquivos` e copia as minutas atuais de `minutas_locatarios`. A tabela antiga continua no banco, sem uso.
+- Ação de arquivar e restaurar fica registrada na auditoria.
+
+Roteiro de teste:
+1. Como admin, abra Minutas, escolha um locatário e anexe uma minuta. Ela aparece na lista com "Aguardando preenchimento".
+2. Anexe mais uma minuta para o mesmo locatário. As duas devem aparecer, a mais recente no topo, e a situação do locatário na lista principal deve ser da mais recente.
+3. Clique em Arquivar numa delas. Ela some da lista e aparece em "Arquivadas". Clique em Restaurar e ela volta.
+4. Entre como usuário operacional (secretária). Ela consegue anexar e baixar, mas não vê os botões Arquivar e Restaurar.
+5. Baixe uma minuta e confira se o arquivo abre no Word.
