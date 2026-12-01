@@ -49,8 +49,9 @@ describe("menu do design", () => {
     expect(grupoDoCaminho("/nao-existe")).toBeUndefined();
   });
 
-  it("oferece as 26 telas para liberar, e não inclui Usuários nem Pipeline (só o dono)", () => {
-    expect(TELAS_LIBERAVEIS).toHaveLength(26);
+  it("oferece as 27 telas para liberar (inclui Minutas), e não inclui Usuários nem Pipeline (só o dono)", () => {
+    expect(TELAS_LIBERAVEIS).toHaveLength(27);
+    expect(TELAS_LIBERAVEIS).toContain("minutas");
     expect(TELAS_LIBERAVEIS).not.toContain("usuarios");
     expect(TELAS_LIBERAVEIS).not.toContain("pipeline");
   });

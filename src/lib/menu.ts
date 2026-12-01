@@ -13,6 +13,7 @@ export const MENU: GrupoMenu[] = [
     rotulo: "Locação",
     itens: [
       { rota: "contratos", rotulo: "Contratos" },
+      { rota: "minutas", rotulo: "Minutas" },
       { rota: "locadores", rotulo: "Locadores" },
       { rota: "locatarios", rotulo: "Locatários" },
       { rota: "lancamentos", rotulo: "Lançamentos" },

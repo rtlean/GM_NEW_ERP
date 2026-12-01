@@ -1281,6 +1281,54 @@ export type Database = {
         }
         Relationships: []
       }
+      minutas_locatarios: {
+        Row: {
+          company_id: number
+          enviado_em: string
+          enviado_por: number
+          file_name: string
+          id: number
+          situacao: string
+          storage_key: string
+          tenant_id: number
+        }
+        Insert: {
+          company_id?: number
+          enviado_em?: string
+          enviado_por: number
+          file_name: string
+          id?: number
+          situacao: string
+          storage_key: string
+          tenant_id: number
+        }
+        Update: {
+          company_id?: number
+          enviado_em?: string
+          enviado_por?: number
+          file_name?: string
+          id?: number
+          situacao?: string
+          storage_key?: string
+          tenant_id?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "minutas_locatarios_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "minutas_locatarios_enviado_por_fkey"
+            columns: ["enviado_por"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       monthly_entries: {
         Row: {
           charges_cents: number
