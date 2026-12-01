@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { exigirAcesso } from "@/lib/acesso";
 import { competenciaAtual } from "@/lib/contratos-aluguel-regras";
-import { competenciaValida, competenciaParaTexto } from "@/lib/lancamentos-regras";
+import { competenciaValida } from "@/lib/lancamentos-regras";
 import { listarLocadoresDoRelatorio, montarRelatorio } from "@/lib/relatorio";
 import { perfilAtual } from "@/lib/acesso";
 import { alterarConferenciaAction } from "./actions";
