@@ -1,4 +1,5 @@
 -- Minutas de contrato por locatário (docs/historias/fatia-minutas.md).
+-- Aplicada no Supabase azdqwlvcltbooxbnjetv em 01/12/2026 com autorização do dono do projeto.
 -- Aditiva: cria uma tabela nova e um bucket privado. Nada existente é alterado.
 -- Uma linha por locatário (só a versão mais recente, decisão de 01/12/2026).
 -- Para desfazer (só se não houver minutas gravadas): drop table public.minutas_locatarios;

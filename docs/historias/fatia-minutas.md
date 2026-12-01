@@ -35,7 +35,7 @@ Tamanho: M · Depende de: nenhuma.
 - Aceita **só .docx** até 10 MB, conferindo que o arquivo é mesmo um Word (reaproveita `validarDocumento` de `contratos-documentos-regras.ts`, permitindo só `docx`).
 - Envio do **admin** → situação "Aguardando preenchimento". Envio do **operacional** → situação "Preenchida".
 - Antes de substituir, confirmação: "A minuta atual de <locatário> será substituída e não poderá ser recuperada. Continuar?"
-- Arquivo guardado no bucket privado `contract-drafts`, um por locatário; registro em tabela nova `minutas_locatarios` (migration só aditiva `20261201120000_minutas_locatarios.sql`).
+- Arquivo guardado no bucket privado `contract-drafts`, um por locatário; registro em tabela nova `minutas_locatarios` (migration só aditiva `20261201131535_minutas_locatarios.sql`).
 - Auditoria: `minuta.anexada` com locatário, situação e usuário.
 
 Critérios:
