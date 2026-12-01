@@ -1,7 +1,6 @@
 # Minutas de contrato (pedido do dono, 01/12/2026)
 
-Tela `/minutas`, nova aba dentro de **Locação**, logo depois de "Contratos".
-Design: ainda não existe no Claude Design. ⚠️ Desenhar `Minutas.dc.html` antes do código (regra do projeto) ou aprovar seguir o padrão visual da tela Locatários.
+Tela `/minutas`, nova aba dentro de **Locação**, logo depois de "Contratos". Visual: o mesmo da tela Locatários (decisão de 01/12/2026).
 
 Decisões do dono do projeto (01/12/2026):
 - A minuta é um arquivo **Word (.docx)**, ligada ao **locatário** (não ao contrato): serve também para quem ainda não tem contrato no sistema.
@@ -36,7 +35,7 @@ Tamanho: M · Depende de: nenhuma.
 - Aceita **só .docx** até 10 MB, conferindo que o arquivo é mesmo um Word (reaproveita `validarDocumento` de `contratos-documentos-regras.ts`, permitindo só `docx`).
 - Envio do **admin** → situação "Aguardando preenchimento". Envio do **operacional** → situação "Preenchida".
 - Antes de substituir, confirmação: "A minuta atual de <locatário> será substituída e não poderá ser recuperada. Continuar?"
-- Arquivo guardado no bucket privado `contract-drafts`, um por locatário; registro em tabela nova `tenant_contract_drafts` (migration **só aditiva**: tenant_id único, file_name, storage_key, status, updated_by, updated_at, company_id).
+- Arquivo guardado no bucket privado `contract-drafts`, um por locatário; registro em tabela nova `minutas_locatarios` (migration só aditiva `20261201120000_minutas_locatarios.sql`).
 - Auditoria: `minuta.anexada` com locatário, situação e usuário.
 
 Critérios:
@@ -64,6 +63,6 @@ Tamanho: P · Depende de: US-M.2.
 ## Fora desta entrega
 - Editar o Word dentro do ERP; preenchimento automático com dados do cadastro; envio por WhatsApp/e-mail; histórico de versões.
 
-## Perguntas em aberto
-- O operacional pode **remover** uma minuta, ou só substituir? (Proposta: só substituir; nada é apagado.)
-- O locatário encerrado (sem contrato ativo) continua aparecendo na lista? (Proposta: sim, com filtro "Só com contrato ativo".)
+## Decididos (01/12/2026)
+- Não há botão de remover: a secretária baixa, edita e **substitui** pela minuta preenchida.
+- Locatário sem contrato ativo continua na lista; filtro "Só com contrato ativo".

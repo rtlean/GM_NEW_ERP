@@ -35,6 +35,7 @@ export const GRUPOS_DE_TELAS: { chave: string; rotulo: string; telas: { chave: s
     rotulo: "Locação",
     telas: [
       { chave: "contratos", rotulo: "Contratos" },
+      { chave: "minutas", rotulo: "Minutas" },
       { chave: "locadores", rotulo: "Locadores" },
       { chave: "locatarios", rotulo: "Locatários" },
       { chave: "lancamentos", rotulo: "Lançamentos" },
