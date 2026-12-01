@@ -1281,6 +1281,63 @@ export type Database = {
         }
         Relationships: []
       }
+      minutas_arquivos: {
+        Row: {
+          arquivada: boolean
+          arquivada_em: string | null
+          arquivada_por: number | null
+          company_id: number
+          enviado_em: string
+          enviado_por: number
+          file_name: string
+          id: number
+          situacao: string
+          storage_key: string
+          tenant_id: number
+        }
+        Insert: {
+          arquivada?: boolean
+          arquivada_em?: string | null
+          arquivada_por?: number | null
+          company_id?: number
+          enviado_em?: string
+          enviado_por: number
+          file_name: string
+          id?: number
+          situacao: string
+          storage_key: string
+          tenant_id: number
+        }
+        Update: {
+          arquivada?: boolean
+          arquivada_em?: string | null
+          arquivada_por?: number | null
+          company_id?: number
+          enviado_em?: string
+          enviado_por?: number
+          file_name?: string
+          id?: number
+          situacao?: string
+          storage_key?: string
+          tenant_id?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "minutas_arquivos_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "minutas_arquivos_enviado_por_fkey"
+            columns: ["enviado_por"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       minutas_locatarios: {
         Row: {
           company_id: number

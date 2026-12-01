@@ -1,9 +1,10 @@
 import Link from "next/link";
-import { exigirAcesso } from "@/lib/acesso";
+import { exigirAcesso, perfilAtual } from "@/lib/acesso";
 import { mascararDocumento } from "@/lib/locadores";
-import { listarMinutas } from "@/lib/minutas";
+import { listarArquivosDoLocatario, listarMinutas, type ArquivoDoLocatario } from "@/lib/minutas";
 import { contarSituacoes, lerFiltroSituacao, ROTULO_SITUACAO, type FiltroSituacao, type Situacao } from "@/lib/minutas-regras";
 import { FormularioMinuta } from "@/components/minutas/FormularioMinuta";
+import { alterarArquivamentoAction } from "./actions";
 
 // Aba Minutas (docs/historias/fatia-minutas.md), no mesmo visual da tela de Locatários: lista à esquerda, minuta à direita.
 
@@ -37,6 +38,11 @@ export default async function PaginaMinutas({
   const contagem = contarSituacoes(todas.map((m) => m.situacao));
   const lista = filtro === "todas" ? todas : todas.filter((m) => m.situacao === filtro);
   const selecionado = lista.find((m) => m.locatarioId === Number(id)) ?? lista[0];
+  const [minutasDoLocatario, perfil] = await Promise.all([
+    selecionado ? listarArquivosDoLocatario(selecionado.locatarioId) : Promise.resolve({ ativas: [], arquivadas: [] }),
+    perfilAtual(),
+  ]);
+  const ehAdmin = perfil?.role === "admin";
 
   const params = (extra: Record<string, string>) =>
     new URLSearchParams({ ...(busca ? { busca } : {}), ...(filtro !== "todas" ? { situacao: filtro } : {}), ...(soAtivos ? { ativos: "1" } : {}), ...extra });
@@ -138,36 +144,64 @@ export default async function PaginaMinutas({
               <span className={`rounded-full px-3 py-1.5 text-[13px] font-bold ${COR[selecionado.situacao]}`}>{ROTULO_SITUACAO[selecionado.situacao]}</span>
             </div>
 
-            {selecionado.situacao === "sem-minuta" ? (
+            {minutasDoLocatario.ativas.length === 0 ? (
               <p className="rounded-xl bg-[#F6F8FC] p-3.5 text-[#4F5B72]">Nenhuma minuta anexada para este locatário.</p>
             ) : (
-              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-[#F6F8FC] p-3.5">
-                <span className="flex flex-col">
-                  <strong>Último envio</strong>
-                  <span className="text-[#4F5B72]">
-                    {selecionado.enviadoEm ? dataHora(selecionado.enviadoEm) : "—"}
-                    {selecionado.enviadoPor ? ` · ${selecionado.enviadoPor}` : ""}
-                  </span>
-                </span>
-                <a
-                  href={`/api/minutas/${selecionado.locatarioId}`}
-                  className="flex min-h-11 items-center rounded-[10px] border border-[#A9B4C6] px-4 font-semibold text-[#002356]"
-                >
-                  Baixar minuta
-                </a>
-              </div>
+              <ListaMinutas arquivos={minutasDoLocatario.ativas} ehAdmin={ehAdmin} locatarioId={selecionado.locatarioId} />
             )}
+
+            {minutasDoLocatario.arquivadas.length > 0 ? (
+              <details className="rounded-xl border border-[#E8ECF3] p-3.5">
+                <summary className="cursor-pointer font-semibold text-[#4F5B72]">Arquivadas ({minutasDoLocatario.arquivadas.length})</summary>
+                <div className="mt-3">
+                  <ListaMinutas arquivos={minutasDoLocatario.arquivadas} ehAdmin={ehAdmin} locatarioId={selecionado.locatarioId} arquivadas />
+                </div>
+              </details>
+            ) : null}
 
             <FormularioMinuta
               key={selecionado.locatarioId}
               locatarioId={selecionado.locatarioId}
-              locatario={selecionado.nome}
-              temMinuta={selecionado.situacao !== "sem-minuta"}
               voltar={`?${params({}).toString()}`}
             />
           </section>
         ) : null}
       </div>
     </section>
+  );
+}
+
+function ListaMinutas({ arquivos, ehAdmin, arquivadas = false }: { arquivos: ArquivoDoLocatario[]; ehAdmin: boolean; locatarioId?: number; arquivadas?: boolean }) {
+  return (
+    <ul className="flex flex-col gap-2">
+      {arquivos.map((a) => (
+        <li key={a.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-[#F6F8FC] p-3.5">
+          <span className="flex min-w-0 flex-col">
+            <strong className="truncate">{a.nome}</strong>
+            <span className="text-[13px] text-[#4F5B72]">
+              {dataHora(a.enviadoEm)}
+              {a.enviadoPor ? ` · ${a.enviadoPor}` : ""} · {ROTULO_SITUACAO[a.situacao]}
+            </span>
+          </span>
+          <span className="flex flex-wrap items-center gap-2">
+            <a href={`/api/minutas/arquivo/${a.id}`} className="flex min-h-11 items-center rounded-[10px] border border-[#A9B4C6] px-4 font-semibold text-[#002356]">
+              Baixar
+            </a>
+            {ehAdmin ? (
+              <form action={alterarArquivamentoAction}>
+                <input type="hidden" name="arquivoId" value={a.id} />
+                <button
+                  name="acao"
+                  value={arquivadas ? "restaurar" : "arquivar"}
+                  className="min-h-11 rounded-[10px] border border-[#A9B4C6] px-4 font-semibold text-[#002356]"
+                >
+                  {arquivadas ? "Restaurar" : "Arquivar"}
+                </button>
+              </form>
+            ) : null}
+          </span>
+        </li>
+      ))}
+    </ul>
   );
 }

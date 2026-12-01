@@ -1,12 +1,13 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { revalidatePath } from "next/cache";
 import { exigirAcesso, idUsuarioAtual, perfilAtual } from "@/lib/acesso";
-import { anexarMinuta } from "@/lib/minutas";
+import { anexarMinuta, definirArquivamento } from "@/lib/minutas";
 
 export type EstadoMinuta = { erro?: string } | undefined;
 
-/** Anexa ou substitui a minuta (.docx) do locatário. Admin → aguardando; operacional → preenchida. */
+/** Anexa uma nova minuta (.docx) do locatário. Admin → aguardando; operacional → preenchida. */
 export async function anexarMinutaAction(_anterior: EstadoMinuta, formData: FormData): Promise<EstadoMinuta> {
   await exigirAcesso("minutas");
 
@@ -30,4 +31,21 @@ export async function anexarMinutaAction(_anterior: EstadoMinuta, formData: Form
   destino.set("salvo", situacao);
   destino.set("id", String(locatarioId));
   redirect(`/minutas?${destino.toString()}`);
+}
+
+/** Arquiva ou restaura uma minuta. Só administrador. Nada é apagado. */
+export async function alterarArquivamentoAction(formData: FormData): Promise<void> {
+  await exigirAcesso("minutas");
+  const perfil = await perfilAtual();
+  const usuarioId = await idUsuarioAtual();
+  if (!perfil || !usuarioId) redirect("/login");
+  if (perfil.role !== "admin") throw new Error("Só o administrador pode arquivar ou restaurar minutas.");
+
+  const arquivoId = Number(formData.get("arquivoId"));
+  if (!Number.isInteger(arquivoId) || arquivoId <= 0) throw new Error("Minuta inválida.");
+  const arquivar = formData.get("acao") === "arquivar";
+
+  const locatarioId = await definirArquivamento({ arquivoId, usuarioId, arquivar });
+  revalidatePath("/minutas");
+  redirect(`/minutas?id=${locatarioId}`);
 }

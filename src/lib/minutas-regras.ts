@@ -22,9 +22,22 @@ export function validarMinuta(entrada: { nome: string; bytes: Uint8Array }): { o
   return r.ok ? { ok: true } : { ok: false, erro: r.erro };
 }
 
-/** Um arquivo por locatário: o envio novo grava por cima do anterior (só a versão mais recente). */
-export function caminhoMinuta(empresaId: number, locatarioId: number): string {
-  return `minutas/${empresaId}/${locatarioId}.docx`;
+/** Cada envio ganha um caminho novo (com identificador único): nada é sobrescrito. */
+export function caminhoMinuta(empresaId: number, locatarioId: number, identificador: string): string {
+  return `minutas/${empresaId}/${locatarioId}/${identificador}.docx`;
+}
+
+export type ArquivoMinuta = { id: number; situacao: Exclude<Situacao, "sem-minuta">; enviadoEm: string };
+
+/** A situação do locatário vem da minuta mais recente (arquivadas não contam). */
+export function minutaMaisRecente<T extends ArquivoMinuta>(arquivos: T[]): T | null {
+  if (arquivos.length === 0) return null;
+  return [...arquivos].sort((a, b) => (b.enviadoEm < a.enviadoEm ? -1 : b.enviadoEm > a.enviadoEm ? 1 : b.id - a.id))[0];
+}
+
+/** Situação mostrada na lista: sem minuta, ou a da minuta mais recente. */
+export function situacaoDoLocatario(arquivos: ArquivoMinuta[]): Situacao {
+  return minutaMaisRecente(arquivos)?.situacao ?? "sem-minuta";
 }
 
 /** "Minuta_Joao-da-Silva_2026-12-01.docx" */
