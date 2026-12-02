@@ -4,7 +4,7 @@ import { useActionState, useState } from "react";
 import { alterarAluguelAction, type EstadoAluguel } from "@/app/contratos/[id]/actions";
 import { competenciaParaTexto } from "@/lib/contratos-aluguel-regras";
 import { reaisParaCentavos } from "@/lib/cadastro-imovel";
-import { formatarReais } from "@/lib/dinheiro";
+import { completarValor, formatarReais, mascararValor } from "@/lib/dinheiro";
 
 // Alterar aluguel a partir de um mês (US-3.7). Mostra a frase do que vai acontecer antes de salvar.
 export function FormularioAluguel({ contratoId, mesAtual }: { contratoId: number; mesAtual: string }) {
@@ -43,7 +43,8 @@ export function FormularioAluguel({ contratoId, mesAtual }: { contratoId: number
             inputMode="decimal"
             placeholder="1.200,00"
             value={valor}
-            onChange={(e) => setValor(e.target.value)}
+            onChange={(e) => setValor(mascararValor(e.target.value))}
+            onBlur={() => setValor(completarValor(valor))}
             required
             className="min-h-11 rounded-[10px] border border-[#D8DEE9] bg-white px-3.5 tabular-nums"
           />

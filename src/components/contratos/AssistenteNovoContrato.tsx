@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useActionState, useMemo, useState } from "react";
 import { criarContratoAction, type EstadoNovoContrato } from "@/app/contratos/actions";
 import { GARANTIAS, INDICES_DE_REAJUSTE, taxaPadrao } from "@/lib/contratos-regras";
+import { completarValor, mascararValor } from "@/lib/dinheiro";
 
 // Assistente de novo contrato (US-3.5b): 5 passos. Imóvel novo é cadastrado na tela de Imóveis (cadastro completo).
 
@@ -234,7 +235,7 @@ export function AssistenteNovoContrato({
             <div className="grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-3">
               <label className={campo}>
                 Aluguel (R$) *
-                <input type="text" inputMode="decimal" value={aluguel} onChange={(e) => setAluguel(e.target.value)} placeholder="1.200,00" className={entrada} />
+                <input type="text" inputMode="decimal" value={aluguel} onChange={(e) => setAluguel(mascararValor(e.target.value))} onBlur={() => setAluguel(completarValor(aluguel))} placeholder="1.200,00" className={entrada} />
               </label>
               <label className={campo}>
                 Dia do vencimento *

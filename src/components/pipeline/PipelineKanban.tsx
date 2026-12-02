@@ -2,7 +2,8 @@
 
 import { useActionState, useEffect, useState, useTransition } from "react";
 import { criarLeadAction, editarNegocioAction, moverNegocioAction, type EstadoEdicao, type EstadoNovoLead } from "@/app/pipeline/actions";
-import { formatarReais } from "@/lib/dinheiro";
+import { CampoValor } from "@/components/campo-valor";
+import { centavosParaCampo, formatarReais } from "@/lib/dinheiro";
 import { ETAPAS, ETAPA_FRIA, ORIGENS_LEAD, etapaVizinha, filtrarPorBusca, resumoPipeline, type Etapa, type TipoNegocio } from "@/lib/pipeline-regras";
 import type { Negocio } from "@/lib/pipeline";
 
@@ -254,7 +255,7 @@ function NovoLeadForm({ aoSalvar, aoCancelar }: { aoSalvar: (nome: string) => vo
         </select>
       </Campo>
       <Campo rotulo={tipo === "Venda" ? "Valor do imóvel (R$)" : "Aluguel (R$)"} erro={erros.valor} className="flex-[1_1_150px]">
-        <input name="valor" type="number" min="0.01" step="0.01" required className="min-h-11 rounded-[10px] border border-[#A9B4C6] px-3" />
+        <CampoValor name="valor" required className="min-h-11 rounded-[10px] border border-[#A9B4C6] px-3" />
       </Campo>
       <Campo rotulo="Imóvel (opcional)" erro={erros.imovel} className="flex-[2_1_200px]">
         <input name="imovel" className="min-h-11 rounded-[10px] border border-[#A9B4C6] px-3" />
@@ -409,7 +410,7 @@ function EditarNegocioForm({ negocio, aoSalvo, aoCancelar }: { negocio: Negocio;
         </select>
       </Campo>
       <Campo rotulo={tipo === "Venda" ? "Valor do imóvel (R$)" : "Aluguel (R$)"} erro={erros.valor}>
-        <input name="valor" type="number" min="0.01" step="0.01" defaultValue={(negocio.valorCentavos / 100).toFixed(2)} required className="min-h-11 rounded-[10px] border border-[#A9B4C6] px-3" />
+        <CampoValor name="valor" defaultValue={centavosParaCampo(negocio.valorCentavos)} required className="min-h-11 rounded-[10px] border border-[#A9B4C6] px-3" />
       </Campo>
       <Campo rotulo="Imóvel (opcional)" erro={erros.imovel}>
         <input name="imovel" defaultValue={negocio.imovel ?? ""} className="min-h-11 rounded-[10px] border border-[#A9B4C6] px-3" />

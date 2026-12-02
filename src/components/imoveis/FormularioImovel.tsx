@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useActionState, useState } from "react";
+import { CampoValor } from "@/components/campo-valor";
 import { salvarImovelAction, type EstadoImovel } from "@/app/imoveis/actions";
 import { COMODIDADES, FINALIDADES, MOBILIAS, OPCOES_PETS, SITUACOES_DO_CADASTRO, TIPOS_DE_IMOVEL, type EntradaImovel } from "@/lib/cadastro-imovel";
 
@@ -179,16 +180,16 @@ export function FormularioImovel({ inicial, opcoes, id, titulo, falta, salvo }: 
 
       <section hidden={aba !== "Valores e vínculos"} className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         <Campo rotulo="Aluguel (R$)" erro={erros.aluguel}>
-          <input name="aluguel" inputMode="decimal" defaultValue={inicial.aluguel} placeholder="1.200,00" className={entrada} />
+          <CampoValor name="aluguel" defaultValue={inicial.aluguel} placeholder="1.200,00" className={entrada} />
         </Campo>
         <Campo rotulo="Valor de venda (R$)" erro={erros.valorVenda}>
-          <input name="valorVenda" inputMode="decimal" defaultValue={inicial.valorVenda} placeholder="0,00" className={entrada} />
+          <CampoValor name="valorVenda" defaultValue={inicial.valorVenda} placeholder="0,00" className={entrada} />
         </Campo>
         <Campo rotulo="Condomínio (R$/mês)" erro={erros.condominio}>
-          <input name="condominio" inputMode="decimal" defaultValue={inicial.condominio} placeholder="0,00" className={entrada} />
+          <CampoValor name="condominio" defaultValue={inicial.condominio} placeholder="0,00" className={entrada} />
         </Campo>
         <Campo rotulo="IPTU (R$/ano)" erro={erros.iptu}>
-          <input name="iptu" inputMode="decimal" defaultValue={inicial.iptu} placeholder="0,00" className={entrada} />
+          <CampoValor name="iptu" defaultValue={inicial.iptu} placeholder="0,00" className={entrada} />
         </Campo>
         <Campo rotulo="Locador *" erro={erros.ownerId} className="sm:col-span-2">
           <select name="ownerId" defaultValue={inicial.ownerId} className={entrada}>

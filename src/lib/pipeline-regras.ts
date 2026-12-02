@@ -69,11 +69,13 @@ export function telefoneParaE164(texto: string): string | null {
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /**
- * Converte "2500", "2500,5" ou "2500.50" em centavos inteiros. Null se não for um valor positivo com até 2 casas.
+ * Converte "2500", "2.500,00", "2500,5" ou "2500.50" em centavos inteiros. Null se não for um valor positivo com até 2 casas.
+ * Com vírgula, o ponto é separador de milhar; sem vírgula, o ponto é decimal (como antes).
  * Nunca usa ponto flutuante para guardar o valor: a conversão é feita a partir do texto.
  */
 export function valorParaCentavos(texto: string): number | null {
-  const limpo = texto.trim().replace(",", ".");
+  const semMilhar = texto.includes(",") ? texto.replace(/\./g, "") : texto;
+  const limpo = semMilhar.trim().replace(",", ".");
   if (!/^\d+(\.\d{1,2})?$/.test(limpo)) return null;
   const [reais, centavos = ""] = limpo.split(".");
   const total = Number(reais) * 100 + Number(centavos.padEnd(2, "0"));

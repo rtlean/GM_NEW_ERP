@@ -5,6 +5,7 @@ import { useActionState, useState } from "react";
 import { gravarLancamentoAction, type EstadoLancamento } from "@/app/lancamentos/actions";
 import { COBRAR_DE } from "@/lib/lancamentos-regras";
 import { reaisParaCentavos } from "@/lib/cadastro-imovel";
+import { completarValor, mascararValor } from "@/lib/dinheiro";
 
 export type OpcaoImovel = { id: number; rotulo: string };
 export type OpcaoCategoria = { id: number; nome: string };
@@ -85,7 +86,7 @@ export function FormularioLancamento({ ownerId, competencia, nomeLocador, imovei
         </label>
         <label className="flex flex-col gap-1 font-semibold">
           Valor (R$)
-          <input name="valor" inputMode="decimal" placeholder="0,00" value={valor} onChange={(e) => setValor(e.target.value)} required className={`${campo} tabular-nums`} />
+          <input name="valor" inputMode="decimal" placeholder="0,00" value={valor} onChange={(e) => setValor(mascararValor(e.target.value))} onBlur={() => setValor(completarValor(valor))} required className={`${campo} tabular-nums`} />
           {erros.valor ? <span className="text-[13px] text-[#8A1F1F]">{erros.valor}</span> : null}
         </label>
         <label className="flex flex-col gap-1 font-semibold">
