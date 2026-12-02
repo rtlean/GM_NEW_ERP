@@ -69,22 +69,24 @@ describe("validarImovel", () => {
     }
   });
 
-  it("não aceita 'alugado' escolhido à mão", () => {
-    expect(validarImovel({ ...base, situacao: "occupied" }).ok).toBe(false);
+  it("aceita 'Locado' e 'Desocupado' escolhidos à mão", () => {
+    expect(validarImovel({ ...base, situacao: "occupied" }).ok).toBe(true);
+    const r = validarImovel({ ...base, situacao: "vacant" });
+    expect(r.ok && r.dados.occupancy_status).toBe("vacant");
   });
 
-  it("mantém 'alugado' só quando já estava alugado", () => {
-    const r = validarImovel({ ...base, situacao: "occupied" }, "occupied");
-    expect(r.ok && r.dados.occupancy_status).toBe("occupied");
+  it("recusa situações antigas (Vendido e Em manutenção)", () => {
+    expect(validarImovel({ ...base, situacao: "sold" }).ok).toBe(false);
+    expect(validarImovel({ ...base, situacao: "maintenance" }).ok).toBe(false);
   });
 
   it("CEP incompleto é recusado", () => {
     expect(validarImovel({ ...base, cep: "29700" }).ok).toBe(false);
   });
 
-  it("aceita 'Vendido' e tipo Consultório", () => {
-    const r = validarImovel({ ...base, situacao: "sold", tipo: "Consultório" });
-    expect(r.ok && r.dados.occupancy_status).toBe("sold");
+  it("aceita tipo Consultório", () => {
+    const r = validarImovel({ ...base, situacao: "vacant", tipo: "Consultório" });
+    expect(r.ok && r.dados.occupancy_status).toBe("vacant");
   });
 
   it("grava quantidades, áreas e valores opcionais", () => {

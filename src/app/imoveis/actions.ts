@@ -21,7 +21,6 @@ export async function salvarImovelAction(_anterior: EstadoImovel | undefined, fo
   if (id !== undefined && (!Number.isInteger(id) || id <= 0)) return { erroGeral: "Imóvel inválido." };
 
   const texto = (campo: string) => String(formData.get(campo) ?? "");
-  const situacaoAtual = texto("situacaoAtual") || undefined;
   const resultado = validarImovel(
     {
       ownerId: texto("ownerId"),
@@ -53,7 +52,6 @@ export async function salvarImovelAction(_anterior: EstadoImovel | undefined, fo
       condominio: texto("condominio"),
       iptu: texto("iptu"),
     },
-    situacaoAtual,
   );
   if (!resultado.ok) return { erros: resultado.erros };
 

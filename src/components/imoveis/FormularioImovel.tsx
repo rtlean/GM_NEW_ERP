@@ -34,7 +34,6 @@ export function FormularioImovel({ inicial, opcoes, id, titulo, falta, salvo }: 
   return (
     <form action={acao} noValidate aria-label="Cadastro do imóvel" className="flex flex-col gap-4 rounded-2xl border border-[#E8ECF3] bg-white p-5 shadow-sm sm:p-6">
       {id ? <input type="hidden" name="id" value={id} /> : null}
-      {id ? <input type="hidden" name="situacaoAtual" value={inicial.situacao} /> : null}
 
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
@@ -87,7 +86,6 @@ export function FormularioImovel({ inicial, opcoes, id, titulo, falta, salvo }: 
         </Campo>
         <Campo rotulo="Situação *" erro={erros.situacao}>
           <select name="situacao" defaultValue={inicial.situacao} className={entrada}>
-            {inicial.situacao === "occupied" ? <option value="occupied">Alugado (pelo contrato)</option> : null}
             {SITUACOES_DO_CADASTRO.map((s) => (
               <option key={s.valor} value={s.valor}>
                 {s.rotulo}
