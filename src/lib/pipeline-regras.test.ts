@@ -7,6 +7,8 @@ describe("valorParaCentavos", () => {
     expect(valorParaCentavos("2500,5")).toBe(250050);
     expect(valorParaCentavos("2500.50")).toBe(250050);
     expect(valorParaCentavos("0.10")).toBe(10);
+    expect(valorParaCentavos("1.200,00")).toBe(120000);
+    expect(valorParaCentavos("12.500,5")).toBe(1250050);
   });
 
   it("recusa zero, negativo, texto e mais de 2 casas", () => {
