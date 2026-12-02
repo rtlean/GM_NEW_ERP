@@ -8,10 +8,8 @@ import Link from "next/link";
 // Tela de Imóveis no layout do design: lista à esquerda, cadastro à direita (mesma tela).
 
 const SELO_SITUACAO: Record<string, { rotulo: string; classe: string }> = {
-  vacant: { rotulo: "Disponível", classe: "bg-[#DDF0E7] text-[#17533B]" },
-  occupied: { rotulo: "Alugado", classe: "bg-[#E8EDF6] text-[#002356]" },
-  maintenance: { rotulo: "Em manutenção", classe: "bg-[#FBF3D9] text-[#7A5A10]" },
-  sold: { rotulo: "Vendido", classe: "bg-[#EEF0F4] text-[#4F5B72]" },
+  vacant: { rotulo: "Desocupado", classe: "bg-[#DDF0E7] text-[#17533B]" },
+  occupied: { rotulo: "Locado", classe: "bg-[#E8EDF6] text-[#002356]" },
 };
 
 /** Quais campos do progresso estão preenchidos numa linha do banco. */
@@ -83,7 +81,7 @@ export default async function ImoveisPage({
         <div>
           <h1 className="text-3xl font-extrabold text-[#002356]">Imóveis</h1>
           <p className="text-[#4F5B72]">
-            {todos.length} imóveis · {disponiveis} disponíveis
+            {todos.length} imóveis · {disponiveis} desocupados
           </p>
         </div>
         <Link href="/imoveis?novo=1" className="flex min-h-11 items-center rounded-[10px] bg-[#002356] px-5 font-bold text-white">

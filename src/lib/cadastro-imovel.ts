@@ -35,11 +35,10 @@ export const COMODIDADES = [
   "Acessibilidade",
 ] as const;
 
-/** Situação que o cadastro pode definir. "Alugado" vem do contrato (US-3.5), então não aparece aqui. */
+/** Situação escolhida no cadastro. Só a empresa aluga imóveis, então não há "Vendido" nem "Em manutenção". */
 export const SITUACOES_DO_CADASTRO = [
-  { valor: "vacant", rotulo: "Disponível" },
-  { valor: "maintenance", rotulo: "Em manutenção" },
-  { valor: "sold", rotulo: "Vendido" },
+  { valor: "vacant", rotulo: "Desocupado" },
+  { valor: "occupied", rotulo: "Locado" },
 ] as const;
 
 export type EntradaImovel = {
@@ -110,7 +109,7 @@ export type DadosImovel = {
   name: string | null;
   type: string;
   finality: string | null;
-  occupancy_status: "vacant" | "maintenance" | "occupied" | "sold";
+  occupancy_status: "vacant" | "occupied";
   zip_code: string | null;
   address: string;
   numero: string | null;
@@ -172,11 +171,7 @@ function areaOpcional(texto: string): { ok: true; valor: number | null } | { ok:
 
 const textoOpcional = (texto: string) => texto.trim() || null;
 
-/**
- * situacaoAtual: situação gravada hoje. "Alugado" só é mantido se já estava alugado (vem do contrato),
- * nunca é escolhido à mão.
- */
-export function validarImovel(entrada: EntradaImovel, situacaoAtual?: string): ResultadoImovel {
+export function validarImovel(entrada: EntradaImovel): ResultadoImovel {
   const erros: Partial<Record<keyof EntradaImovel, string>> = {};
 
   const ownerId = Number(entrada.ownerId);
@@ -184,8 +179,7 @@ export function validarImovel(entrada: EntradaImovel, situacaoAtual?: string): R
 
   if (!(TIPOS_DE_IMOVEL as readonly string[]).includes(entrada.tipo)) erros.tipo = "Escolha o tipo do imóvel.";
 
-  const mantemAlugado = situacaoAtual === "occupied" && entrada.situacao === "occupied";
-  const situacao = mantemAlugado ? { valor: "occupied" as const } : SITUACOES_DO_CADASTRO.find((s) => s.valor === entrada.situacao);
+  const situacao = SITUACOES_DO_CADASTRO.find((s) => s.valor === entrada.situacao);
   if (!situacao) erros.situacao = "Escolha a situação do imóvel.";
 
   const finalidade = entrada.finalidade.trim();
