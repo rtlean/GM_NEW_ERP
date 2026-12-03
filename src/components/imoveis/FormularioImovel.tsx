@@ -82,7 +82,7 @@ export function FormularioImovel({ inicial, opcoes, id, titulo, falta, salvo, co
       </div>
 
       <section hidden={aba !== "Identificação"} className="grid gap-4 sm:grid-cols-2">
-        <Campo rotulo="Nome de identificação" erro={erros.nome}>
+        <Campo rotulo="Nome de Identificação do Imóvel" erro={erros.nome}>
           <input name="nome" defaultValue={inicial.nome} className={entrada} />
         </Campo>
         <Campo rotulo="Tipo *" erro={erros.tipo}>
