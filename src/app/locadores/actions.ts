@@ -47,7 +47,7 @@ export async function salvarLocadorAction(_anterior: EstadoLocador | undefined, 
 
   let gravadoId: number;
   try {
-    const existente = await buscarLocadorPorDocumento(resultado.dados.document, id);
+    const existente = resultado.dados.document ? await buscarLocadorPorDocumento(resultado.dados.document, id) : null;
     if (existente) return { erros: { documento: `Já existe: ${existente.nome}` }, duplicado: existente };
     gravadoId = await salvarLocador(resultado.dados, id);
   } catch (erro) {

@@ -41,7 +41,7 @@ export async function criarContratoAction(_anterior: EstadoNovoContrato, formDat
       observacoes: "",
     });
     if (!novo.ok) return { erro: "Confira os dados do novo locatário.", erros: { nomeNovo: novo.erros.nome, documentoNovo: novo.erros.documento } };
-    const jaExiste = await locatarioComDocumento(novo.dados.cpf);
+    const jaExiste = novo.dados.cpf ? await locatarioComDocumento(novo.dados.cpf) : null;
     if (jaExiste) return { erro: `Já existe um locatário com este CPF/CNPJ: ${jaExiste.nome}. Escolha-o na lista.` };
     locatarioId = await salvarLocatario(novo.dados);
   }

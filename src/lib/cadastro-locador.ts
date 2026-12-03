@@ -47,7 +47,7 @@ export type EntradaLocador = {
 
 export type DadosLocador = {
   full_name: string;
-  document: string;
+  document: string | null;
   email: string | null;
   city: string | null;
   state: string | null;
@@ -136,10 +136,13 @@ export function validarLocador(entrada: EntradaLocador): ResultadoLocador {
   const nome = entrada.nome.trim();
   if (!nome) erros.nome = "Informe o nome.";
 
-  let documento = "";
-  const doc = validarDocumento(entrada.documento);
-  if (doc.ok) documento = doc.valor;
-  else erros.documento = doc.erro;
+  // CPF/CNPJ é opcional; se vier preenchido, precisa ser válido. Vazio grava null.
+  let documento: string | null = null;
+  if (entrada.documento.trim()) {
+    const doc = validarDocumento(entrada.documento);
+    if (doc.ok) documento = doc.valor;
+    else erros.documento = doc.erro;
+  }
 
   const uf = entrada.uf.trim().toUpperCase();
   if (uf && !/^[A-Z]{2}$/.test(uf)) erros.uf = "Use a sigla com 2 letras, ex.: ES.";
@@ -150,29 +153,25 @@ export function validarLocador(entrada: EntradaLocador): ResultadoLocador {
   const telefone = normalizarWhatsApp(entrada.whatsapp);
   if (!telefone.ok) erros.whatsapp = telefone.erro;
 
-  const taxa = normalizarTaxa(entrada.taxa);
+  // Taxa vazia usa a padrão (10%). Dados de repasse são opcionais: o que estiver vazio grava null.
+  const taxa = entrada.taxa.trim() ? normalizarTaxa(entrada.taxa) : { ok: true as const, valor: TAXA_PADRAO_BASIS_POINTS };
   if (!taxa.ok) erros.taxa = taxa.erro;
 
   const dados: Partial<DadosLocador> = {};
   if (entrada.formaRepasse === "PIX") {
-    if (!(TIPOS_DE_PIX as readonly string[]).includes(entrada.tipoPix)) erros.tipoPix = "Escolha o tipo da chave Pix.";
     const chave = normalizarChavePix(entrada.tipoPix, entrada.chavePix);
-    if (!chave) erros.chavePix = "Informe a chave Pix.";
+    if (entrada.tipoPix && !(TIPOS_DE_PIX as readonly string[]).includes(entrada.tipoPix)) erros.tipoPix = "Escolha o tipo da chave Pix.";
+    if (chave && !entrada.tipoPix) erros.tipoPix = "Escolha o tipo da chave Pix.";
     dados.pix_type = entrada.tipoPix || null;
     dados.pix_key = chave || null;
   } else if (entrada.formaRepasse === "TRANSFERÊNCIA BANCÁRIA") {
     const conta = separarContaComDigito(entrada.conta);
-    if (!entrada.banco.trim()) erros.banco = "Informe o banco.";
-    if (!entrada.agencia.trim()) erros.agencia = "Informe a agência.";
-    if (!conta.conta) erros.conta = "Informe a conta com dígito. Ex.: 12345-6.";
     dados.bank_name = entrada.banco.trim() || null;
     dados.bank_code = entrada.codigoBanco.trim() || null;
     dados.bank_agency = entrada.agencia.trim() || null;
     dados.bank_account = conta.conta || null;
     dados.bank_account_digit = conta.digito;
     dados.account_type = (TIPOS_DE_CONTA as readonly string[]).includes(entrada.tipoConta) ? entrada.tipoConta : null;
-  } else {
-    erros.formaRepasse = "Escolha a forma de repasse.";
   }
 
   if (Object.keys(erros).length > 0 || !taxa.ok || !telefone.ok) {

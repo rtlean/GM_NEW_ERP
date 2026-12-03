@@ -40,3 +40,21 @@ describe("centavosParaCampo", () => {
     expect(centavosParaCampo(5)).toBe("0,05");
   });
 });
+
+describe("máscara com ponto decimal (600.56 não pode virar 60.056)", () => {
+  it("ponto seguido de 2 números vira centavos", () => {
+    expect(mascararValor("600.56")).toBe("600,56");
+    expect(completarValor("600.56")).toBe("600,56");
+  });
+  it("ponto seguido de 1 número vira centavos", () => {
+    expect(completarValor("600.5")).toBe("600,50");
+  });
+  it("ponto com 3 números continua sendo milhar", () => {
+    expect(mascararValor("1.200")).toBe("1.200");
+    expect(completarValor("1.200")).toBe("1.200,00");
+  });
+  it("vírgula digitada com centavos continua igual", () => {
+    expect(mascararValor("600,56")).toBe("600,56");
+    expect(completarValor("600,5")).toBe("600,50");
+  });
+});

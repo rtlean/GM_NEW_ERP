@@ -171,7 +171,7 @@ Taxa de administração: continua flexível por locador (decisão do dono), sem 
 ## Nota de implementação — US-3.5b Contratos: condições, revisão e gravação (branch feat/contratos-criar)
 - Migração aditiva aprovada pelo dono: coluna `contracts.due_day` (dia de vencimento, 1 a 28, opcional). Arquivo em `supabase/migrations/20261120110000_contracts_dia_vencimento.sql`. Testada antes em transação com desfazer e aplicada depois da aprovação.
 - Assistente com 5 passos: locador, imóvel, locatário, condições e revisão. Gravação só no último passo.
-- Locatário novo é cadastrado no próprio assistente, com as regras do cadastro de locatário (nome e CPF/CNPJ obrigatórios). Se o CPF/CNPJ já existir, o sistema pede para escolher o locatário existente.
+- Locatário novo é cadastrado no próprio assistente, com as regras do cadastro de locatário (só o nome é obrigatório; CPF/CNPJ é opcional, mas, se preenchido, precisa ser válido). Se o CPF/CNPJ já existir, o sistema pede para escolher o locatário existente.
 - Imóvel novo continua no cadastro completo da tela de Imóveis (link no passo 2). O cadastro completo exige área, CEP e demais campos, por isso não foi repetido dentro do assistente.
 - Imóvel já alugado: mesmo locatário é renovação (o contrato anterior termina na data de início do novo); outro locatário bloqueia a gravação. A comparação é por id do locatário.
 - Taxa de administração: sugestão do locador; se ele não tiver (0% conta como não definido), a do locatário; se nenhum tiver, 10%. Pode ser alterada no contrato.

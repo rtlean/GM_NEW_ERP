@@ -37,7 +37,7 @@ export async function salvarLocatarioAction(_anterior: EstadoLocatario | undefin
 
   let gravadoId: number;
   try {
-    const duplicadoDocumento = await locatarioComDocumento(resultado.dados.document, id);
+    const duplicadoDocumento = resultado.dados.document ? await locatarioComDocumento(resultado.dados.document, id) : null;
     if (duplicadoDocumento) {
       return { erros: { documento: `Este CPF ou CNPJ já pertence a ${duplicadoDocumento.nome}. Use o cadastro existente.` } };
     }

@@ -22,8 +22,6 @@ function preenchidosDe(i: LinhaImovel): Record<CampoProgresso, boolean> {
     matricula: Boolean(i.matricula),
     inscricaoIptu: Boolean(i.iptu_registration),
     banheiros: i.bathrooms !== null,
-    areaUtil: i.useful_area_m2 !== null,
-    areaTotal: i.total_area_m2 !== null,
     aluguel: i.rent_cents > 0,
     iptu: (i.iptu_cents ?? 0) > 0,
     locador: Boolean(i.owner_id),
@@ -58,14 +56,14 @@ export default async function ImoveisPage({
 
   let painel: React.ReactNode;
   if (selecionado || modoNovo) {
-    const vazio: Record<CampoProgresso, boolean> = { nome: false, cep: false, endereco: false, bairro: false, matricula: false, inscricaoIptu: false, banheiros: false, areaUtil: false, areaTotal: false, aluguel: false, iptu: false, locador: false };
+    const vazio: Record<CampoProgresso, boolean> = { nome: false, cep: false, endereco: false, bairro: false, matricula: false, inscricaoIptu: false, banheiros: false, aluguel: false, iptu: false, locador: false };
     const faltam = camposFaltando(selecionado ? preenchidosDe(selecionado) : vazio);
     painel = (
       <FormularioImovel
         key={selecionado ? `imovel-${selecionado.id}` : "novo"}
         id={selecionado?.id}
         opcoes={opcoes}
-        inicial={selecionado ? paraEntrada(selecionado) : paraEntrada({ owner_id: null, name: null, type: "Apartamento", finality: "Locação", occupancy_status: "vacant", zip_code: null, address: "", numero: null, complemento: null, bairro: null, city: "", state: "ES", matricula: null, iptu_registration: null, bedrooms: null, suites: null, bathrooms: null, parking_spots: null, useful_area_m2: null, total_area_m2: null, floor: null, furnishing: "Sem mobília", pets_allowed: "Não informado", amenities: [], rent_cents: 0, sale_value_cents: null, condominium_cents: null, iptu_cents: null })}
+        inicial={selecionado ? paraEntrada(selecionado) : paraEntrada({ owner_id: null, name: null, type: "Apartamento", finality: "Locação", occupancy_status: "vacant", zip_code: null, address: "", numero: null, complemento: null, bairro: null, city: "", state: "ES", matricula: null, iptu_registration: null, bedrooms: null, suites: null, bathrooms: null, parking_spots: null, has_sala: false, has_cozinha: false, has_area_servico: false, floor: null, furnishing: "Sem mobília", pets_allowed: "Não informado", amenities: [], rent_cents: 0, sale_value_cents: null, condominium_cents: null, iptu_cents: null })}
         titulo={selecionado ? nomeDoImovel({ name: selecionado.name, type: selecionado.type, code: selecionado.code }) : "Novo imóvel"}
         falta={faltam.length ? `Falta preencher: ${faltam.join(", ")}` : "Cadastro completo"}
         salvo={salvo === "1"}

@@ -60,8 +60,9 @@ export type EntradaImovel = {
   suites: string;
   banheiros: string;
   vagas: string;
-  areaUtil: string;
-  areaTotal: string;
+  temSala: string;
+  temCozinha: string;
+  temAreaServico: string;
   andar: string;
   mobilia: string;
   pets: string;
@@ -92,8 +93,9 @@ export type LinhaImovel = {
   suites: number | null;
   bathrooms: number | null;
   parking_spots: number | null;
-  useful_area_m2: number | string | null;
-  total_area_m2: number | string | null;
+  has_sala: boolean;
+  has_cozinha: boolean;
+  has_area_servico: boolean;
   floor: string | null;
   furnishing: string | null;
   pets_allowed: string | null;
@@ -123,8 +125,9 @@ export type DadosImovel = {
   suites: number | null;
   bathrooms: number | null;
   parking_spots: number | null;
-  useful_area_m2: number | null;
-  total_area_m2: number | null;
+  has_sala: boolean;
+  has_cozinha: boolean;
+  has_area_servico: boolean;
   floor: string | null;
   furnishing: string | null;
   pets_allowed: string | null;
@@ -141,7 +144,7 @@ export type ResultadoImovel = { ok: true; dados: DadosImovel } | { ok: false; er
 export function reaisParaCentavos(texto: string): { ok: true; valor: number } | { ok: false; erro: string } {
   const limpo = texto.trim();
   if (!limpo) return { ok: true, valor: 0 };
-  const normalizado = limpo.replace(/\./g, "").replace(",", ".");
+  const normalizado = /^\d+\.\d{1,2}$/.test(limpo) ? limpo : limpo.replace(/\./g, "").replace(",", ".");
   if (!/^\d+(\.\d{1,2})?$/.test(normalizado)) return { ok: false, erro: "Informe o valor em reais. Ex.: 1.200,00." };
   return { ok: true, valor: Math.round(Number(normalizado) * 100) };
 }
@@ -161,14 +164,6 @@ function inteiroOpcional(texto: string): { ok: true; valor: number | null } | { 
   return { ok: true, valor: Number(limpo) };
 }
 
-/** Área em m² opcional, com até 2 casas. Vazio vira null. */
-function areaOpcional(texto: string): { ok: true; valor: number | null } | { ok: false } {
-  const limpo = texto.trim().replace(",", ".");
-  if (!limpo) return { ok: true, valor: null };
-  if (!/^\d{1,6}(\.\d{1,2})?$/.test(limpo)) return { ok: false };
-  return { ok: true, valor: Number(limpo) };
-}
-
 const textoOpcional = (texto: string) => texto.trim() || null;
 
 /** Chave para saber se dois cadastros são o mesmo endereço e número (ignora maiúsculas, acento e espaços extras). */
@@ -183,25 +178,22 @@ export function validarImovel(entrada: EntradaImovel): ResultadoImovel {
   const ownerId = Number(entrada.ownerId);
   if (!Number.isInteger(ownerId) || ownerId <= 0) erros.ownerId = "Escolha o locador do imóvel.";
 
-  if (!(TIPOS_DE_IMOVEL as readonly string[]).includes(entrada.tipo)) erros.tipo = "Escolha o tipo do imóvel.";
+  if (entrada.tipo && !(TIPOS_DE_IMOVEL as readonly string[]).includes(entrada.tipo)) erros.tipo = "Escolha o tipo do imóvel.";
 
-  const situacao = SITUACOES_DO_CADASTRO.find((s) => s.valor === entrada.situacao);
+  const situacao = SITUACOES_DO_CADASTRO.find((s) => s.valor === (entrada.situacao || "vacant"));
   if (!situacao) erros.situacao = "Escolha a situação do imóvel.";
 
   const finalidade = entrada.finalidade.trim();
   if (finalidade && !(FINALIDADES as readonly string[]).includes(finalidade)) erros.finalidade = "Escolha a finalidade.";
 
   const nome = entrada.nome.trim();
-  if (nome.length > 120) erros.nome = "Use até 120 caracteres.";
+  if (!nome) erros.nome = "Informe o nome de identificação do imóvel.";
+  else if (nome.length > 120) erros.nome = "Use até 120 caracteres.";
 
   const endereco = entrada.endereco.trim();
-  if (!endereco) erros.endereco = "Informe o endereço.";
-
   const cidade = entrada.cidade.trim();
-  if (!cidade) erros.cidade = "Informe a cidade.";
-
   const uf = entrada.uf.trim().toUpperCase();
-  if (!/^[A-Z]{2}$/.test(uf)) erros.uf = "Informe a UF com 2 letras. Ex.: ES.";
+  if (uf && !/^[A-Z]{2}$/.test(uf)) erros.uf = "Informe a UF com 2 letras. Ex.: ES.";
 
   const cep = entrada.cep.replace(/\D/g, "");
   if (cep && cep.length !== 8) erros.cep = "O CEP deve ter 8 números.";
@@ -220,10 +212,6 @@ export function validarImovel(entrada: EntradaImovel): ResultadoImovel {
   for (const [campo, r] of Object.entries(inteiros)) {
     if (!r.ok) erros[campo as keyof EntradaImovel] = "Use somente números inteiros.";
   }
-  const areaUtil = areaOpcional(entrada.areaUtil);
-  if (!areaUtil.ok) erros.areaUtil = "Informe a área em m² (ex.: 65,5).";
-  const areaTotal = areaOpcional(entrada.areaTotal);
-  if (!areaTotal.ok) erros.areaTotal = "Informe a área em m² (ex.: 80).";
 
   const aluguel = reaisParaCentavos(entrada.aluguel);
   if (!aluguel.ok) erros.aluguel = aluguel.erro;
@@ -234,7 +222,7 @@ export function validarImovel(entrada: EntradaImovel): ResultadoImovel {
   const iptu = reaisOpcionais(entrada.iptu);
   if (!iptu.ok) erros.iptu = iptu.erro;
 
-  if (Object.keys(erros).length > 0 || !aluguel.ok || !situacao || !areaUtil.ok || !areaTotal.ok || !venda.ok || !condominio.ok || !iptu.ok || !inteiros.quartos.ok || !inteiros.suites.ok || !inteiros.banheiros.ok || !inteiros.vagas.ok) {
+  if (Object.keys(erros).length > 0 || !aluguel.ok || !situacao || !venda.ok || !condominio.ok || !iptu.ok || !inteiros.quartos.ok || !inteiros.suites.ok || !inteiros.banheiros.ok || !inteiros.vagas.ok) {
     return { ok: false, erros };
   }
 
@@ -259,8 +247,9 @@ export function validarImovel(entrada: EntradaImovel): ResultadoImovel {
       suites: inteiros.suites.valor,
       bathrooms: inteiros.banheiros.valor,
       parking_spots: inteiros.vagas.valor,
-      useful_area_m2: areaUtil.valor,
-      total_area_m2: areaTotal.valor,
+      has_sala: entrada.temSala === "sim",
+      has_cozinha: entrada.temCozinha === "sim",
+      has_area_servico: entrada.temAreaServico === "sim",
       floor: textoOpcional(entrada.andar),
       furnishing: mobilia || null,
       pets_allowed: pets || null,
@@ -297,8 +286,9 @@ export function paraEntrada(linha: LinhaImovel): EntradaImovel {
     suites: texto(linha.suites),
     banheiros: texto(linha.bathrooms),
     vagas: texto(linha.parking_spots),
-    areaUtil: texto(linha.useful_area_m2),
-    areaTotal: texto(linha.total_area_m2),
+    temSala: linha.has_sala ? "sim" : "",
+    temCozinha: linha.has_cozinha ? "sim" : "",
+    temAreaServico: linha.has_area_servico ? "sim" : "",
     andar: linha.floor ?? "",
     mobilia: linha.furnishing ?? "",
     pets: linha.pets_allowed ?? "",
@@ -319,8 +309,6 @@ export const CAMPOS_DO_PROGRESSO = [
   "matricula",
   "inscricaoIptu",
   "banheiros",
-  "areaUtil",
-  "areaTotal",
   "aluguel",
   "iptu",
   "locador",
@@ -335,8 +323,6 @@ const ROTULO_DO_CAMPO: Record<CampoProgresso, string> = {
   matricula: "matrícula",
   inscricaoIptu: "inscrição do IPTU",
   banheiros: "banheiros",
-  areaUtil: "área útil",
-  areaTotal: "área total",
   aluguel: "valor",
   iptu: "IPTU",
   locador: "locador",
