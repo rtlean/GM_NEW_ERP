@@ -4,6 +4,7 @@ import { formatarReais } from "@/lib/dinheiro";
 import { paraFormulario, ROTULO_FORMA_DE_REPASSE, type EntradaLocador } from "@/lib/cadastro-locador";
 import { buscarLocadorParaEdicao } from "@/lib/locadores-cadastro";
 import { listarImoveisDoLocador } from "@/lib/imoveis";
+import { locatarioAtivoPorImovel } from "@/lib/contratos";
 import { listarLocadores } from "@/lib/locadores";
 import { FormularioLocador } from "@/components/locadores/FormularioLocador";
 
@@ -25,6 +26,7 @@ export default async function PaginaLocadores({
 
   const dados = selecionado ? await buscarLocadorParaEdicao(selecionado.id) : null;
   const imoveis = selecionado ? await listarImoveisDoLocador(selecionado.id) : [];
+  const locatarioPorImovel = await locatarioAtivoPorImovel(imoveis.map((i) => i.id));
   const formulario: EntradaLocador | null = novo
     ? paraFormulario({})
     : editar && dados
@@ -119,7 +121,7 @@ export default async function PaginaLocadores({
                 <div key={i.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-[#F6F8FC] p-3.5">
                   <span className="flex flex-col">
                     <strong>{i.tipo ?? "Tipo não informado"}</strong>
-                    <span className="text-[#4F5B72]">Locatário: a definir no contrato (US-3.5)</span>
+                    <span className="text-[#4F5B72]">{locatarioPorImovel.get(i.id) ? `Locatário: ${locatarioPorImovel.get(i.id)}` : "Sem locatário ativo"}</span>
                   </span>
                   <strong className="tabular-nums">{formatarReais(i.aluguelCentavos)}</strong>
                 </div>
