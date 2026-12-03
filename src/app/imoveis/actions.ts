@@ -4,13 +4,15 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { exigirAcesso } from "@/lib/acesso";
 import { validarImovel, type EntradaImovel } from "@/lib/cadastro-imovel";
-import { salvarImovel } from "@/lib/imoveis-cadastro";
+import { buscarImovelMesmoEndereco, salvarImovel } from "@/lib/imoveis-cadastro";
 
 // Cadastro e edição de imóvel. Confere o acesso no servidor antes de gravar.
 
 export type EstadoImovel = {
   erroGeral?: string;
   erros?: Partial<Record<keyof EntradaImovel, string>>;
+  /** Imóvel parecido já cadastrado: pede confirmação antes de salvar de novo. */
+  aviso?: string;
 };
 
 export async function salvarImovelAction(_anterior: EstadoImovel | undefined, formData: FormData): Promise<EstadoImovel> {
@@ -57,6 +59,14 @@ export async function salvarImovelAction(_anterior: EstadoImovel | undefined, fo
 
   let gravadoId: number;
   try {
+    if (texto("confirmarDuplicado") !== "1") {
+      const igual = await buscarImovelMesmoEndereco(resultado.dados.address, resultado.dados.numero, id);
+      if (igual) {
+        return {
+          aviso: `Já existe o imóvel ${igual.code} com este endereço e número. Confira antes de salvar. Se for outro imóvel, clique em "Salvar mesmo assim".`,
+        };
+      }
+    }
     gravadoId = await salvarImovel(resultado.dados, id);
   } catch (erro) {
     return { erroGeral: erro instanceof Error ? erro.message : "Não foi possível salvar. Tente de novo." };

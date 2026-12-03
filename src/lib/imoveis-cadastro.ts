@@ -1,7 +1,7 @@
 import "server-only";
 import { obterClienteServidor } from "./supabase/server";
 import { listarOpcoesDeLocador } from "./locadores-cadastro";
-import type { DadosImovel, LinhaImovel } from "./cadastro-imovel";
+import { chaveEndereco, type DadosImovel, type LinhaImovel } from "./cadastro-imovel";
 
 // Cadastro e leitura de imóveis (US-3.4 e ajuste de layout). Toda consulta filtra company_id = 1.
 // Não apaga imóveis. Código novo = próximo número da sequência (0001, 0002, ...).
@@ -54,7 +54,7 @@ export async function salvarImovel(dados: DadosImovel, id?: number): Promise<num
   const cliente = obterClienteServidor();
   if (id) {
     const { error } = await cliente.from("properties").update(dados).eq("company_id", EMPRESA_ID).eq("id", id);
-    if (error) throw new Error("Não foi possível salvar as alterações do imóvel.");
+    if (error) throw new Error(motivoDoBanco("Não foi possível salvar as alterações do imóvel", error));
     return id;
   }
   const codigo = await proximoCodigo();
@@ -63,6 +63,27 @@ export async function salvarImovel(dados: DadosImovel, id?: number): Promise<num
     .insert({ ...dados, code: codigo, company_id: EMPRESA_ID })
     .select("id")
     .single();
-  if (error || !data) throw new Error("Não foi possível cadastrar o imóvel.");
+  if (error || !data) throw new Error(motivoDoBanco("Não foi possível cadastrar o imóvel", error));
   return data.id;
+}
+
+/** Mensagem com o motivo que o banco devolveu, para não esconder a causa do erro. */
+function motivoDoBanco(titulo: string, erro: { message?: string; code?: string } | null): string {
+  console.error("[imoveis] falha no banco:", erro);
+  return erro?.message ? `${titulo}: ${erro.message}${erro.code ? ` (código ${erro.code})` : ""}.` : `${titulo}.`;
+}
+
+/** Imóvel já cadastrado com o mesmo endereço e número (ignora o próprio imóvel em edição). */
+export async function buscarImovelMesmoEndereco(endereco: string, numero: string | null, idAtual?: number): Promise<{ id: number; code: string } | null> {
+  const padrao = endereco.trim().replace(/[\\%_]/g, (c) => `\\${c}`);
+  if (!padrao) return null;
+  const { data, error } = await obterClienteServidor()
+    .from("properties")
+    .select("id, code, address, numero")
+    .eq("company_id", EMPRESA_ID)
+    .ilike("address", padrao);
+  if (error) throw new Error(motivoDoBanco("Não foi possível conferir se o imóvel já existe", error));
+  const chave = chaveEndereco(endereco, numero);
+  const achado = (data ?? []).find((i) => i.id !== idAtual && chaveEndereco(i.address, i.numero) === chave);
+  return achado ? { id: achado.id, code: achado.code } : null;
 }

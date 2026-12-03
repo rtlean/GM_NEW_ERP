@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { paraEntrada, reaisParaCentavos, validarImovel, type EntradaImovel, type LinhaImovel } from "./cadastro-imovel";
+import { chaveEndereco, paraEntrada, reaisParaCentavos, validarImovel, type EntradaImovel, type LinhaImovel } from "./cadastro-imovel";
 
 const base: EntradaImovel = {
   ownerId: "19",
@@ -140,5 +140,18 @@ describe("paraEntrada", () => {
     expect(e.areaUtil).toBe("65,5");
     expect(e.iptu).toBe("990,00");
     expect(e.comodidades).toEqual(["Elevador"]);
+  });
+});
+
+describe("chaveEndereco", () => {
+  it("considera iguais endereços que diferem só em maiúscula, acento e espaços", () => {
+    expect(chaveEndereco("Av.  14 de Setembro", "701")).toBe(chaveEndereco("AV. 14 DE SETEMBRO ", " 701"));
+    expect(chaveEndereco("Rua São João", "10")).toBe(chaveEndereco("RUA SAO JOAO", "10"));
+  });
+  it("separa o mesmo endereço com número diferente", () => {
+    expect(chaveEndereco("Av. 14 de Setembro", "701")).not.toBe(chaveEndereco("Av. 14 de Setembro", "702"));
+  });
+  it("trata número vazio como vazio", () => {
+    expect(chaveEndereco("Rua A", null)).toBe(chaveEndereco("Rua A", ""));
   });
 });
