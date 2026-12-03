@@ -171,6 +171,12 @@ function areaOpcional(texto: string): { ok: true; valor: number | null } | { ok:
 
 const textoOpcional = (texto: string) => texto.trim() || null;
 
+/** Chave para saber se dois cadastros são o mesmo endereço e número (ignora maiúsculas, acento e espaços extras). */
+export function chaveEndereco(endereco: string, numero: string | null): string {
+  const normalizar = (t: string) => t.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
+  return `${normalizar(endereco)}|${normalizar(numero ?? "")}`;
+}
+
 export function validarImovel(entrada: EntradaImovel): ResultadoImovel {
   const erros: Partial<Record<keyof EntradaImovel, string>> = {};
 

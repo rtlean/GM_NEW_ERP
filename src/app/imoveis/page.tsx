@@ -69,6 +69,7 @@ export default async function ImoveisPage({
         titulo={selecionado ? nomeDoImovel({ name: selecionado.name, type: selecionado.type, code: selecionado.code }) : "Novo imóvel"}
         falta={faltam.length ? `Falta preencher: ${faltam.join(", ")}` : "Cadastro completo"}
         salvo={salvo === "1"}
+        codigoSalvo={salvo === "1" && selecionado ? selecionado.code : undefined}
       />
     );
   } else {
@@ -106,6 +107,7 @@ export default async function ImoveisPage({
           ) : (
             lista.map((i) => {
               const ativo = selecionado?.id === i.id;
+              const destacado = ativo && salvo === "1";
               const selo = SELO_SITUACAO[i.occupancy_status] ?? { rotulo: i.occupancy_status, classe: "bg-[#E8EDF6] text-[#002356]" };
               const pct = percentualDoCadastro(preenchidosDe(i));
               return (
@@ -113,7 +115,7 @@ export default async function ImoveisPage({
                   key={i.id}
                   href={linkDoItem(i.id)}
                   aria-current={ativo ? "true" : undefined}
-                  className={`flex flex-col gap-1.5 rounded-2xl border-2 bg-white p-3.5 ${ativo ? "border-[#002356]" : "border-[#E8ECF3]"}`}
+                  className={`flex flex-col gap-1.5 rounded-2xl border-2 p-3.5 ${destacado ? "border-[#D4A853] bg-[#FFF8E6]" : ativo ? "border-[#002356] bg-white" : "border-[#E8ECF3] bg-white"}`}
                 >
                   <span className="flex justify-between gap-2">
                     <strong className="text-[#002356]">{nomeDoImovel(i)}</strong>

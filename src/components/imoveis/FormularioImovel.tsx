@@ -7,7 +7,7 @@ import { salvarImovelAction, type EstadoImovel } from "@/app/imoveis/actions";
 import { COMODIDADES, FINALIDADES, MOBILIAS, OPCOES_PETS, SITUACOES_DO_CADASTRO, TIPOS_DE_IMOVEL, type EntradaImovel } from "@/lib/cadastro-imovel";
 
 type Opcao = { id: number; nome: string };
-type Props = { inicial: EntradaImovel; opcoes: Opcao[]; id?: number; titulo: string; falta: string; salvo: boolean; };
+type Props = { inicial: EntradaImovel; opcoes: Opcao[]; id?: number; titulo: string; falta: string; salvo: boolean; codigoSalvo?: string; };
 
 const entrada = "min-h-11 rounded-[10px] border border-[#A9B4C6] bg-white px-3 text-[#0E1B33]";
 const ABAS = ["Identificação", "Características", "Comodidades", "Valores e vínculos"] as const;
@@ -26,7 +26,7 @@ function Campo({ rotulo, erro, children, className = "" }: { rotulo: string; err
   );
 }
 
-export function FormularioImovel({ inicial, opcoes, id, titulo, falta, salvo }: Props) {
+export function FormularioImovel({ inicial, opcoes, id, titulo, falta, salvo, codigoSalvo }: Props) {
   const [estado, acao, enviando] = useActionState<EstadoImovel | undefined, FormData>(salvarImovelAction, undefined);
   const [aba, setAba] = useState<(typeof ABAS)[number]>("Identificação");
   const erros = estado?.erros ?? {};
@@ -45,10 +45,25 @@ export function FormularioImovel({ inicial, opcoes, id, titulo, falta, salvo }: 
         </button>
       </div>
 
+      {codigoSalvo && !estado ? (
+        <p role="status" className="rounded-[10px] bg-[#DDF0E7] p-3 font-semibold text-[#17533B]">
+          Imóvel {codigoSalvo} salvo com sucesso.
+        </p>
+      ) : null}
+
       {estado?.erroGeral ? (
         <p role="alert" className="rounded-[10px] bg-[#FBE9E9] p-3 font-semibold text-[#8A1C1C]">
           {estado.erroGeral}
         </p>
+      ) : null}
+
+      {estado?.aviso ? (
+        <div role="alert" className="flex flex-col gap-3 rounded-[10px] bg-[#FFF4D6] p-3 text-[#7A5A10]">
+          <p className="font-semibold">{estado.aviso}</p>
+          <button type="submit" name="confirmarDuplicado" value="1" disabled={enviando} className="min-h-11 self-start rounded-[10px] border border-[#7A5A10] bg-white px-4 font-bold text-[#7A5A10] disabled:opacity-60">
+            Salvar mesmo assim
+          </button>
+        </div>
       ) : null}
 
       <div role="tablist" className="flex flex-wrap gap-1 border-b border-[#D8DEE9]">
