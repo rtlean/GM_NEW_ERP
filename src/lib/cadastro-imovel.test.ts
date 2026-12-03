@@ -3,7 +3,7 @@ import { chaveEndereco, paraEntrada, reaisParaCentavos, validarImovel, type Entr
 
 const base: EntradaImovel = {
   ownerId: "19",
-  nome: "",
+  nome: "Apto 101",
   tipo: "Apartamento",
   finalidade: "Locação",
   situacao: "vacant",
@@ -20,8 +20,9 @@ const base: EntradaImovel = {
   suites: "",
   banheiros: "",
   vagas: "",
-  areaUtil: "",
-  areaTotal: "",
+  temSala: "",
+  temCozinha: "",
+  temAreaServico: "",
   andar: "",
   mobilia: "",
   pets: "",
@@ -42,6 +43,10 @@ describe("reaisParaCentavos", () => {
   it("recusa texto", () => {
     expect(reaisParaCentavos("mil").ok).toBe(false);
   });
+  it("ponto com centavos vira centavos, não milhar", () => {
+    expect(reaisParaCentavos("600.56")).toEqual({ ok: true, valor: 60056 });
+    expect(reaisParaCentavos("1.200")).toEqual({ ok: true, valor: 120000 });
+  });
 });
 
 describe("validarImovel", () => {
@@ -58,15 +63,28 @@ describe("validarImovel", () => {
     }
   });
 
-  it("exige locador, tipo, endereço e cidade", () => {
-    const r = validarImovel({ ...base, ownerId: "", tipo: "Outro-x", endereco: " ", cidade: "" });
+  it("exige locador e nome de identificação", () => {
+    const r = validarImovel({ ...base, ownerId: "", nome: "  " });
     expect(r.ok).toBe(false);
     if (!r.ok) {
       expect(r.erros.ownerId).toBeDefined();
-      expect(r.erros.tipo).toBeDefined();
-      expect(r.erros.endereco).toBeDefined();
-      expect(r.erros.cidade).toBeDefined();
+      expect(r.erros.nome).toBeDefined();
     }
+  });
+
+  it("endereço, cidade, UF, tipo e situação são opcionais", () => {
+    const r = validarImovel({ ...base, endereco: "", cidade: "", uf: "", tipo: "", situacao: "" });
+    expect(r.ok).toBe(true);
+    if (r.ok) {
+      expect(r.dados.address).toBe("");
+      expect(r.dados.city).toBe("");
+      expect(r.dados.state).toBe("");
+      expect(r.dados.occupancy_status).toBe("vacant");
+    }
+  });
+
+  it("uma UF preenchida com erro ainda é recusada", () => {
+    expect(validarImovel({ ...base, uf: "E" }).ok).toBe(false);
   });
 
   it("aceita 'Locado' e 'Desocupado' escolhidos à mão", () => {
@@ -89,15 +107,15 @@ describe("validarImovel", () => {
     expect(r.ok && r.dados.occupancy_status).toBe("vacant");
   });
 
-  it("grava quantidades, áreas e valores opcionais", () => {
+  it("grava quantidades, cômodos e valores opcionais", () => {
     const r = validarImovel({
       ...base,
       quartos: "2",
       suites: "1",
       banheiros: "2",
       vagas: "1",
-      areaUtil: "65,5",
-      areaTotal: "80",
+      temSala: "sim",
+      temAreaServico: "sim",
       valorVenda: "250.000",
       condominio: "350",
       iptu: "1.200,00",
@@ -108,7 +126,9 @@ describe("validarImovel", () => {
     expect(r.ok).toBe(true);
     if (r.ok) {
       expect(r.dados.bedrooms).toBe(2);
-      expect(r.dados.useful_area_m2).toBe(65.5);
+      expect(r.dados.has_sala).toBe(true);
+      expect(r.dados.has_cozinha).toBe(false);
+      expect(r.dados.has_area_servico).toBe(true);
       expect(r.dados.sale_value_cents).toBe(25000000);
       expect(r.dados.condominium_cents).toBe(35000);
       expect(r.dados.iptu_cents).toBe(120000);
@@ -117,11 +137,10 @@ describe("validarImovel", () => {
   });
 
   it("recusa números inválidos", () => {
-    const r = validarImovel({ ...base, quartos: "dois", areaUtil: "abc" });
+    const r = validarImovel({ ...base, quartos: "dois" });
     expect(r.ok).toBe(false);
     if (!r.ok) {
       expect(r.erros.quartos).toBeDefined();
-      expect(r.erros.areaUtil).toBeDefined();
     }
   });
 });
@@ -132,12 +151,14 @@ describe("paraEntrada", () => {
       owner_id: 19, name: "Sala 08", type: "Sala comercial", finality: "Locação", occupancy_status: "vacant",
       zip_code: "29700000", address: "Rua X", numero: "1", complemento: null, bairro: "Centro", city: "Linhares", state: "ES",
       matricula: "123", iptu_registration: "456", bedrooms: 2, suites: null, bathrooms: 1, parking_spots: null,
-      useful_area_m2: 65.5, total_area_m2: null, floor: null, furnishing: "Mobiliado", pets_allowed: "Sim", amenities: ["Elevador"],
+      has_sala: true, has_cozinha: false, has_area_servico: true, floor: null, furnishing: "Mobiliado", pets_allowed: "Sim", amenities: ["Elevador"],
       rent_cents: 120050, sale_value_cents: null, condominium_cents: null, iptu_cents: 99000,
     };
     const e = paraEntrada(linha);
     expect(e.aluguel).toBe("1.200,50");
-    expect(e.areaUtil).toBe("65,5");
+    expect(e.temSala).toBe("sim");
+    expect(e.temCozinha).toBe("");
+    expect(e.temAreaServico).toBe("sim");
     expect(e.iptu).toBe("990,00");
     expect(e.comodidades).toEqual(["Elevador"]);
   });

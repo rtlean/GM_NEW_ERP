@@ -41,13 +41,14 @@ describe("validarContrato", () => {
     });
   });
 
-  it("exige aluguel maior que zero e dia de 1 a 28", () => {
+  it("aluguel zero é aceito; dia de 1 a 28 continua obrigatório", () => {
     const r = validarContrato({ ...base, aluguel: "0", dia: "29" });
     expect(r.ok).toBe(false);
     if (!r.ok) {
-      expect(r.erros.aluguel).toBeDefined();
+      expect(r.erros.aluguel).toBeUndefined();
       expect(r.erros.dia).toBe("O dia do vencimento vai de 1 a 28.");
     }
+    expect(validarContrato({ ...base, aluguel: "" }).ok).toBe(true);
   });
 
   it("não aceita fim antes do início", () => {

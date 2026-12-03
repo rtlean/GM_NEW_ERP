@@ -11,7 +11,7 @@ const EMPRESA_ID = 1;
 export type ImovelLista = LinhaImovel & { id: number; code: string; locadorNome: string };
 
 const CAMPOS =
-  "id, code, name, type, finality, occupancy_status, zip_code, address, numero, complemento, bairro, city, state, matricula, iptu_registration, bedrooms, suites, bathrooms, parking_spots, useful_area_m2, total_area_m2, floor, furnishing, pets_allowed, amenities, rent_cents, sale_value_cents, condominium_cents, iptu_cents, owner_id";
+  "id, code, name, type, finality, occupancy_status, zip_code, address, numero, complemento, bairro, city, state, matricula, iptu_registration, bedrooms, suites, bathrooms, parking_spots, has_sala, has_cozinha, has_area_servico, floor, furnishing, pets_allowed, amenities, rent_cents, sale_value_cents, condominium_cents, iptu_cents, owner_id";
 
 /** Lista todos os imóveis da empresa (ordenados por código). A busca é feita na tela, com poucos registros. */
 export async function listarImoveis(): Promise<ImovelLista[]> {

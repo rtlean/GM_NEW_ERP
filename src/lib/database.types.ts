@@ -1860,6 +1860,9 @@ export type Database = {
           sale_value_cents: number | null
           suites: number | null
           total_area_m2: number | null
+          has_sala: boolean
+          has_cozinha: boolean
+          has_area_servico: boolean
           useful_area_m2: number | null
           owner_id: number | null
           rent_cents: number
@@ -1896,6 +1899,9 @@ export type Database = {
           sale_value_cents?: number | null
           suites?: number | null
           total_area_m2?: number | null
+          has_sala?: boolean
+          has_cozinha?: boolean
+          has_area_servico?: boolean
           useful_area_m2?: number | null
           owner_id?: number | null
           rent_cents?: number
@@ -1932,6 +1938,9 @@ export type Database = {
           sale_value_cents?: number | null
           suites?: number | null
           total_area_m2?: number | null
+          has_sala?: boolean
+          has_cozinha?: boolean
+          has_area_servico?: boolean
           useful_area_m2?: number | null
           owner_id?: number | null
           rent_cents?: number

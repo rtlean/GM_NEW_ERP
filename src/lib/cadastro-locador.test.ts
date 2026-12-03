@@ -73,27 +73,21 @@ describe("validarLocador", () => {
     expect(r.ok && r.dados.pix_key).toBe("A1b2-C3d4");
   });
 
-  it("exige nome e documento", () => {
-    const r = validarLocador({ ...base, nome: " ", documento: "" });
-    expect(r.ok).toBe(false);
-    if (!r.ok) {
-      expect(r.erros.nome).toBeDefined();
-      expect(r.erros.documento).toBeDefined();
-    }
+  it("exige só o nome; documento vazio é aceito e grava null", () => {
+    const sem = validarLocador({ ...base, nome: " ", documento: "" });
+    expect(sem.ok).toBe(false);
+    if (!sem.ok) expect(sem.erros.nome).toBeDefined();
+    const ok = validarLocador({ ...base, documento: "" });
+    expect(ok.ok && ok.dados.document).toBeNull();
   });
 
   it("não aceita CPF inválido", () => {
     expect(validarLocador({ ...base, documento: "52998224726" }).ok).toBe(false);
   });
 
-  it("conta bancária exige banco, agência e conta; grava conta e dígito separados", () => {
+  it("dados de repasse são opcionais; conta grava conta e dígito separados", () => {
     const vazio = validarLocador({ ...base, formaRepasse: "TRANSFERÊNCIA BANCÁRIA", tipoPix: "", chavePix: "" });
-    expect(vazio.ok).toBe(false);
-    if (!vazio.ok) {
-      expect(vazio.erros.banco).toBeDefined();
-      expect(vazio.erros.agencia).toBeDefined();
-      expect(vazio.erros.conta).toBeDefined();
-    }
+    expect(vazio.ok).toBe(true);
     const ok = validarLocador({ ...base, formaRepasse: "TRANSFERÊNCIA BANCÁRIA", tipoPix: "", chavePix: "", banco: "Sicredi", agencia: "0123", conta: "12345-6" });
     expect(ok.ok && ok.dados.bank_account).toBe("12345");
     expect(ok.ok && ok.dados.bank_account_digit).toBe("6");

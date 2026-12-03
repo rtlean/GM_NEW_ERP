@@ -150,12 +150,19 @@ export function FormularioImovel({ inicial, opcoes, id, titulo, falta, salvo, co
         <Campo rotulo="Vagas" erro={erros.vagas}>
           <input type="number" min={0} name="vagas" defaultValue={inicial.vagas} className={entrada} />
         </Campo>
-        <Campo rotulo="Área útil (m²)" erro={erros.areaUtil}>
-          <input inputMode="decimal" name="areaUtil" defaultValue={inicial.areaUtil} className={entrada} />
-        </Campo>
-        <Campo rotulo="Área total (m²)" erro={erros.areaTotal}>
-          <input inputMode="decimal" name="areaTotal" defaultValue={inicial.areaTotal} className={entrada} />
-        </Campo>
+        <fieldset className="flex flex-wrap gap-6 sm:col-span-2 lg:col-span-3">
+          <legend className="mb-2 font-semibold text-[#4F5B72]">Cômodos</legend>
+          {[
+            { nome: "temSala", rotulo: "Sala", valor: inicial.temSala },
+            { nome: "temCozinha", rotulo: "Cozinha", valor: inicial.temCozinha },
+            { nome: "temAreaServico", rotulo: "Área de serviço", valor: inicial.temAreaServico },
+          ].map((c) => (
+            <label key={c.nome} className="flex items-center gap-2 text-[#0E1B33]">
+              <input type="checkbox" name={c.nome} value="sim" defaultChecked={c.valor === "sim"} className="size-5" />
+              {c.rotulo}
+            </label>
+          ))}
+        </fieldset>
         <Campo rotulo="Andar" erro={erros.andar}>
           <input name="andar" defaultValue={inicial.andar} className={entrada} />
         </Campo>

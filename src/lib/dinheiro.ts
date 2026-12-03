@@ -16,10 +16,12 @@ export function centavosParaCampo(centavos: number): string {
 
 /** Enquanto digita: "1200" → "1.200", "1200,5" → "1.200,5". Mantém só dígitos, uma vírgula e até 2 casas. */
 export function mascararValor(digitado: string): string {
-  const limpo = digitado.replace(/[^\d,]/g, "");
-  const [inteiro = "", ...decimais] = limpo.split(",");
-  const grupos = inteiro.replace(/^0+(?=\d)/, "").replace(/\B(?=(\d{3})+(?!\d))/g, ".");
-  return limpo.includes(",") ? `${grupos},${decimais.join("").slice(0, 2)}` : grupos;
+  let texto = digitado.replace(/[^\d,.]/g, "");
+  // Ponto seguido de 1 ou 2 números ("600.56") é separador de centavos; com 3 números ("1.200") é milhar.
+  if (!texto.includes(",")) texto = texto.replace(/\.(?=\d{1,2}$)/, ",");
+  const [inteiro = "", ...decimais] = texto.split(",");
+  const grupos = inteiro.replace(/\./g, "").replace(/^0+(?=\d)/, "").replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+  return texto.includes(",") ? `${grupos},${decimais.join("").replace(/[.,]/g, "").slice(0, 2)}` : grupos;
 }
 
 /** Ao sair do campo: "1200" → "1.200,00", ",5" → "0,50". Campo vazio continua vazio. */

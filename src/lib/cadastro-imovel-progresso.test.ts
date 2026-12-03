@@ -11,6 +11,6 @@ describe("progresso do cadastro", () => {
   it("lista o que falta em português, na ordem do design", () => {
     const parcial = { ...tudo, cep: false, aluguel: false };
     expect(camposFaltando(parcial)).toEqual(["CEP", "valor"]);
-    expect(percentualDoCadastro(parcial)).toBe(83);
+    expect(percentualDoCadastro(parcial)).toBe(80);
   });
 });

@@ -62,7 +62,6 @@ export function validarContrato(entrada: EntradaContrato): ResultadoContrato {
   const aluguel = reaisParaCentavos(entrada.aluguel);
   let rentCents = 0;
   if (!aluguel.ok) erros.aluguel = aluguel.erro;
-  else if (aluguel.valor <= 0) erros.aluguel = "Informe um aluguel maior que zero.";
   else rentCents = aluguel.valor;
 
   const dia = entrada.dia.trim();
@@ -84,7 +83,8 @@ export function validarContrato(entrada: EntradaContrato): ResultadoContrato {
   const garantia = entrada.garantia.trim();
   if (garantia && !(GARANTIAS as readonly string[]).includes(garantia)) erros.garantia = "Escolha a garantia.";
 
-  const taxa = percentualParaBps(entrada.taxa);
+  // Taxa vazia usa a padrão (10%).
+  const taxa = entrada.taxa.trim() ? percentualParaBps(entrada.taxa) : { ok: true as const, bps: TAXA_PADRAO_BPS };
   let taxaBps = 0;
   if (!taxa.ok) erros.taxa = taxa.erro;
   else taxaBps = taxa.bps;

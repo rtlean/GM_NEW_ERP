@@ -15,8 +15,8 @@ export type EntradaLocatario = {
 
 export type DadosLocatario = {
   full_name: string;
-  document: string;
-  cpf: string;
+  document: string | null;
+  cpf: string | null;
   rg: string | null;
   email: string | null;
   phone: string | null;
@@ -33,10 +33,13 @@ export function validarLocatario(entrada: EntradaLocatario): ResultadoLocatario 
   const nome = entrada.nome.trim().toUpperCase();
   if (!nome) erros.nome = "Informe o nome ou a razão social.";
 
-  let documento = "";
-  const doc = validarDocumento(entrada.documento);
-  if (doc.ok) documento = doc.valor;
-  else erros.documento = doc.erro;
+  // CPF/CNPJ é opcional; se vier preenchido, precisa ser válido. Vazio grava null.
+  let documento: string | null = null;
+  if (entrada.documento.trim()) {
+    const doc = validarDocumento(entrada.documento);
+    if (doc.ok) documento = doc.valor;
+    else erros.documento = doc.erro;
+  }
 
   const email = entrada.email.trim();
   if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) erros.email = "E-mail inválido.";
