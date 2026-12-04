@@ -10,12 +10,16 @@ export async function GET(request: NextRequest) {
   const tipo = searchParams.get("type");
   const falha = () => NextResponse.redirect(new URL("/login?modo=esqueci&erro=link", origin));
 
+  // Link com token direto: só leva para a página de confirmação. Quem valida é o clique no botão,
+  // assim o leitor de links dos e-mails (que faz uma visita automática) não gasta o link.
+  if (tokenHash && tipo === "recovery") {
+    return NextResponse.redirect(new URL(`/auth/confirmar/continuar?token_hash=${encodeURIComponent(tokenHash)}`, origin));
+  }
+
   const supabase = await criarClienteSessao();
   let erro: unknown = null;
   if (code) {
     ({ error: erro } = await supabase.auth.exchangeCodeForSession(code));
-  } else if (tokenHash && tipo === "recovery") {
-    ({ error: erro } = await supabase.auth.verifyOtp({ type: "recovery", token_hash: tokenHash }));
   } else {
     return falha();
   }

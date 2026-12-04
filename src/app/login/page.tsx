@@ -4,6 +4,7 @@ import { entrar } from "@/lib/autenticacao";
 import { CampoSenha } from "@/components/login/CampoSenha";
 import { Ilustracao } from "@/components/login/Ilustracao";
 import { pedirRedefinicaoAction, primeiroAcessoAction } from "./actions";
+import { AvisoLinkExpirado } from "./AvisoLinkExpirado";
 
 // Tela de Entrar no layout do design: painel de apresentação à esquerda e formulário à direita.
 
@@ -60,6 +61,7 @@ export default async function PaginaLogin({
           {mensagemErro ? (
             <p role="alert" className="rounded-[10px] bg-[#FBEDED] p-3.5 font-semibold text-[#8A1C1C]">{mensagemErro}</p>
           ) : null}
+          <AvisoLinkExpirado />
           {ok && OKS[ok] ? <p role="status" className="rounded-[10px] bg-[#DDF0E7] p-3.5 font-semibold text-[#17533B]">{OKS[ok]}</p> : null}
           {aviso && AVISOS[aviso] ? <p role="status" className="rounded-[10px] bg-warn p-3.5 font-semibold text-[#7A4A00]">{AVISOS[aviso]}</p> : null}
 

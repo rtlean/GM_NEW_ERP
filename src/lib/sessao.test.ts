@@ -10,6 +10,8 @@ describe("rotaPublica", () => {
   it("deixa a tela de login e a verificação de status abertas", () => {
     expect(rotaPublica("/login")).toBe(true);
     expect(rotaPublica("/api/health")).toBe(true);
+    expect(rotaPublica("/auth/confirmar")).toBe(true);
+    expect(rotaPublica("/auth/confirmar/continuar")).toBe(true);
   });
 
   it("deixa arquivos estáticos e do próprio Next abertos", () => {
