@@ -61,10 +61,10 @@ export async function salvarImovelAction(_anterior: EstadoImovel | undefined, fo
   let gravadoId: number;
   try {
     if (texto("confirmarDuplicado") !== "1") {
-      const igual = await buscarImovelMesmoEndereco(resultado.dados.address, resultado.dados.numero, id);
+      const igual = await buscarImovelMesmoEndereco(resultado.dados.address, resultado.dados.numero, resultado.dados.complemento, id);
       if (igual) {
         return {
-          aviso: `Já existe o imóvel ${igual.code} com este endereço e número. Confira antes de salvar. Se for outro imóvel, clique em "Salvar mesmo assim".`,
+          aviso: `Já existe o imóvel ${igual.code} com este endereço, número e complemento. Confira antes de salvar. Se for outro imóvel, clique em "Salvar mesmo assim".`,
         };
       }
     }

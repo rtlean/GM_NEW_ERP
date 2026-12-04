@@ -172,6 +172,12 @@ describe("chaveEndereco", () => {
   it("separa o mesmo endereço com número diferente", () => {
     expect(chaveEndereco("Av. 14 de Setembro", "701")).not.toBe(chaveEndereco("Av. 14 de Setembro", "702"));
   });
+  it("apartamentos diferentes no mesmo endereço e número não são duplicados", () => {
+    expect(chaveEndereco("Av. 14 de Setembro", "701", "Apto 101")).not.toBe(chaveEndereco("Av. 14 de Setembro", "701", "Apto 201"));
+  });
+  it("mesmo apartamento, escrito com caixa e espaços diferentes, é duplicado", () => {
+    expect(chaveEndereco("Av. 14 de Setembro", "701", "APTO  201")).toBe(chaveEndereco("AV. 14 DE SETEMBRO", "701", "apto 201"));
+  });
   it("trata número vazio como vazio", () => {
     expect(chaveEndereco("Rua A", null)).toBe(chaveEndereco("Rua A", ""));
   });
