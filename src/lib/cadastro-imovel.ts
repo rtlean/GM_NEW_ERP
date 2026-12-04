@@ -166,10 +166,13 @@ function inteiroOpcional(texto: string): { ok: true; valor: number | null } | { 
 
 const textoOpcional = (texto: string) => texto.trim() || null;
 
-/** Chave para saber se dois cadastros são o mesmo endereço e número (ignora maiúsculas, acento e espaços extras). */
-export function chaveEndereco(endereco: string, numero: string | null): string {
+/**
+ * Chave para saber se dois cadastros são a mesma unidade: endereço, número e complemento (apto, sala...).
+ * Ignora maiúsculas, acento e espaços extras. Apto 101 e Apto 201 no mesmo número são unidades diferentes.
+ */
+export function chaveEndereco(endereco: string, numero: string | null, complemento: string | null = null): string {
   const normalizar = (t: string) => t.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
-  return `${normalizar(endereco)}|${normalizar(numero ?? "")}`;
+  return `${normalizar(endereco)}|${normalizar(numero ?? "")}|${normalizar(complemento ?? "")}`;
 }
 
 export function validarImovel(entrada: EntradaImovel): ResultadoImovel {

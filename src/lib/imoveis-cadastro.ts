@@ -73,17 +73,17 @@ function motivoDoBanco(titulo: string, erro: { message?: string; code?: string }
   return erro?.message ? `${titulo}: ${erro.message}${erro.code ? ` (código ${erro.code})` : ""}.` : `${titulo}.`;
 }
 
-/** Imóvel já cadastrado com o mesmo endereço e número (ignora o próprio imóvel em edição). */
-export async function buscarImovelMesmoEndereco(endereco: string, numero: string | null, idAtual?: number): Promise<{ id: number; code: string } | null> {
+/** Imóvel já cadastrado com o mesmo endereço, número e complemento (ignora o próprio imóvel em edição). */
+export async function buscarImovelMesmoEndereco(endereco: string, numero: string | null, complemento: string | null, idAtual?: number): Promise<{ id: number; code: string } | null> {
   const padrao = endereco.trim().replace(/[\\%_]/g, (c) => `\\${c}`);
   if (!padrao) return null;
   const { data, error } = await obterClienteServidor()
     .from("properties")
-    .select("id, code, address, numero")
+    .select("id, code, address, numero, complemento")
     .eq("company_id", EMPRESA_ID)
     .ilike("address", padrao);
   if (error) throw new Error(motivoDoBanco("Não foi possível conferir se o imóvel já existe", error));
-  const chave = chaveEndereco(endereco, numero);
-  const achado = (data ?? []).find((i) => i.id !== idAtual && chaveEndereco(i.address, i.numero) === chave);
+  const chave = chaveEndereco(endereco, numero, complemento);
+  const achado = (data ?? []).find((i) => i.id !== idAtual && chaveEndereco(i.address, i.numero, i.complemento) === chave);
   return achado ? { id: achado.id, code: achado.code } : null;
 }
