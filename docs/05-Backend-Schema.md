@@ -36,7 +36,9 @@ Lançamentos do locador (US-4.4, sem migração): categoria em `control_account_
 | relatórios | `generated_reports`, `report_notes`, `report_exclusions`, `competence_closures` | — | 234 / 6 / 1 / 4 |
 | auditoria | `audit_events` | — | 2770 |
 
-Tabelas fora da v1 (não mexer): `financial_ledger_entries`, `expense_allocations`, `owner_repass_methods`, `controles_conta`, `descontos_acrescimos*`, `tenant_debts*`, `pendency_receipts`, `dashboard_action_items`, `contract_document_analyses`, `contract_divergences`, `brand_settings`, `company_settings*`, `contratos` (vazia, legado).
+Usada na v1 (só leitura pelo sistema, categorias de despesa): `controles_conta`, com as 8 categorias ativas (Água, Energia, Limpeza, Seguro de Incêndio, Seguro Fiança, Manutenção, Pintura, Outras).
+
+Tabelas fora da v1 (não mexer): `financial_ledger_entries`, `expense_allocations`, `owner_repass_methods`, `descontos_acrescimos*`, `tenant_debts*`, `pendency_receipts`, `dashboard_action_items`, `contract_document_analyses`, `contract_divergences`, `brand_settings`, `company_settings*`, `contratos` (vazia, legado).
 
 ## 3. Pontos de atenção
 | # | Ponto | Tratamento |
