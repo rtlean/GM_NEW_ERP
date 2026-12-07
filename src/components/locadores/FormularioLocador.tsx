@@ -38,10 +38,10 @@ export function FormularioLocador({ inicial, id, titulo }: Props) {
       <h2 className="text-[20px] font-extrabold text-[#002356]">{titulo}</h2>
 
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        <Campo rotulo="Nome ou razão social *" erro={erros.nome}>
+        <Campo rotulo="Nome ou razão social" erro={erros.nome}>
           <input name="nome" defaultValue={inicial.nome} className={entrada} />
         </Campo>
-        <Campo rotulo="CPF ou CNPJ *" erro={erros.documento}>
+        <Campo rotulo="CPF ou CNPJ" erro={erros.documento}>
           <input name="documento" defaultValue={inicial.documento} autoComplete="off" className={entrada} />
         </Campo>
         <Campo rotulo="E-mail" erro={erros.email}>
@@ -56,13 +56,13 @@ export function FormularioLocador({ inicial, id, titulo }: Props) {
         <Campo rotulo="UF" erro={erros.uf}>
           <input name="uf" defaultValue={inicial.uf} maxLength={2} autoComplete="off" placeholder="ES" className={entrada} />
         </Campo>
-        <Campo rotulo="Taxa de administração (%) *" erro={erros.taxa}>
+        <Campo rotulo="Taxa de administração (%)" erro={erros.taxa}>
           <input name="taxa" defaultValue={inicial.taxa} inputMode="decimal" className={entrada} />
         </Campo>
       </div>
 
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        <Campo rotulo="Forma de repasse *" erro={erros.formaRepasse}>
+        <Campo rotulo="Forma de repasse" erro={erros.formaRepasse}>
           <select name="formaRepasse" value={formaRepasse} onChange={(e) => setFormaRepasse(e.target.value)} className={entrada}>
             <option value="PIX">{ROTULO_FORMA_DE_REPASSE.PIX}</option>
             <option value="TRANSFERÊNCIA BANCÁRIA">{ROTULO_FORMA_DE_REPASSE["TRANSFERÊNCIA BANCÁRIA"]}</option>
@@ -71,7 +71,7 @@ export function FormularioLocador({ inicial, id, titulo }: Props) {
 
         {formaRepasse === "PIX" ? (
           <>
-            <Campo rotulo="Tipo de chave Pix *" erro={erros.tipoPix}>
+            <Campo rotulo="Tipo de chave Pix" erro={erros.tipoPix}>
               <select name="tipoPix" defaultValue={inicial.tipoPix} className={entrada}>
                 {TIPOS_DE_PIX.map((t) => (
                   <option key={t} value={t}>
@@ -80,19 +80,19 @@ export function FormularioLocador({ inicial, id, titulo }: Props) {
                 ))}
               </select>
             </Campo>
-            <Campo rotulo="Chave Pix *" erro={erros.chavePix}>
+            <Campo rotulo="Chave Pix" erro={erros.chavePix}>
               <input name="chavePix" defaultValue={inicial.chavePix} autoComplete="off" className={entrada} />
             </Campo>
           </>
         ) : (
           <>
-            <Campo rotulo="Banco *" erro={erros.banco}>
+            <Campo rotulo="Banco" erro={erros.banco}>
               <input name="banco" defaultValue={inicial.banco} className={entrada} />
             </Campo>
-            <Campo rotulo="Agência *" erro={erros.agencia}>
+            <Campo rotulo="Agência" erro={erros.agencia}>
               <input name="agencia" defaultValue={inicial.agencia} inputMode="numeric" className={entrada} />
             </Campo>
-            <Campo rotulo="Conta com dígito *" erro={erros.conta}>
+            <Campo rotulo="Conta com dígito" erro={erros.conta}>
               <input name="conta" defaultValue={inicial.conta} placeholder="12345-6" className={entrada} />
             </Campo>
           </>
