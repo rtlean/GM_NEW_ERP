@@ -9,6 +9,8 @@ import { competenciaParaTexto, competenciaValida } from "@/lib/lancamentos-regra
 import { competenciaAtual } from "@/lib/contratos-aluguel-regras";
 import { hojeSaoPaulo } from "@/lib/contratos-encerrar-regras";
 import { FormularioLancamento, type DadosEdicao } from "@/components/lancamentos/FormularioLancamento";
+import { BotaoExcluir } from "@/components/lancamentos/BotaoExcluir";
+import { excluirLancamentoAction } from "./actions";
 
 // Tela de Lançamentos do locador (US-4.4), no layout do design. Escopo: despesas por locador e competência.
 export const dynamic = "force-dynamic";
@@ -70,7 +72,7 @@ export default async function PaginaLancamentos({ searchParams }: { searchParams
 
   const totalLocador = itens.filter((i) => i.cobrarDe === "owner").reduce((soma, i) => soma + i.valorCentavos, 0);
   const saldoPrevisto = aluguelsCadastrados - totalLocador;
-  const mensagemSalvo = salvo === "novo" ? "Despesa lançada." : salvo === "editado" ? "Despesa alterada." : null;
+  const mensagemSalvo = salvo === "novo" ? "Despesa lançada." : salvo === "editado" ? "Despesa alterada." : salvo === "excluido" ? "Despesa excluída." : null;
 
   return (
     <div className="flex flex-col gap-5">
@@ -155,6 +157,7 @@ export default async function PaginaLancamentos({ searchParams }: { searchParams
                       <Link href={`${base}&locador=${selecionado.id}&editar=${i.id}`} className="flex min-h-11 items-center rounded-[10px] border border-[#A9B4C6] bg-white px-3 text-[14px] font-medium text-[#0E1B33]">
                         Editar
                       </Link>
+                      <BotaoExcluir acao={excluirLancamentoAction} ownerId={selecionado.id} competencia={competencia} lancamentoId={i.id} />
                     </div>
                   ))
                 )}

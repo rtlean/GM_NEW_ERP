@@ -4,7 +4,7 @@ import { listarImoveisDoLocador } from "./imoveis";
 import type { DadosLancamento } from "./lancamentos-regras";
 
 // Lançamentos do locador (US-4.4). Tabela monthly_expense_items.
-// Sem exclusão nesta etapa: corrigir é editar. Toda consulta filtra company_id = 1.
+// Exclusão é lógica: preenche cancelled_at, sem apagar a linha. Toda consulta filtra company_id = 1.
 // Não cobra aluguel, não calcula taxa e não mexe em cobrança do mês (fatia 4).
 
 const EMPRESA_ID = 1;
@@ -44,6 +44,7 @@ export async function listarLancamentos(ownerId: number, competencia: string): P
     .eq("company_id", EMPRESA_ID)
     .eq("owner_id", ownerId)
     .eq("competence", competencia)
+    .is("cancelled_at", null)
     .order("expense_date", { ascending: true })
     .order("id", { ascending: true });
   if (error) throw new Error("Não foi possível carregar os lançamentos.");
@@ -110,6 +111,7 @@ export async function gravarLancamento({ ownerId, competencia, dados, usuarioId,
       .eq("owner_id", ownerId)
       .eq("competence", competencia)
       .eq("id", lancamentoId)
+      .is("cancelled_at", null)
       .select("id")
       .maybeSingle();
     if (error) throw new Error("Não foi possível alterar o lançamento. Tente de novo.");
@@ -135,13 +137,46 @@ export async function gravarLancamento({ ownerId, competencia, dados, usuarioId,
   return id;
 }
 
+/** Exclui um lançamento (exclusão lógica: marca cancelled_at). Não apaga a linha. */
+export async function excluirLancamento(ownerId: number, competencia: string, lancamentoId: number, usuarioId: number): Promise<void> {
+  const db = obterClienteServidor();
+  const { data, error } = await db
+    .from("monthly_expense_items")
+    .update({ cancelled_at: new Date().toISOString() })
+    .eq("company_id", EMPRESA_ID)
+    .eq("owner_id", ownerId)
+    .eq("competence", competencia)
+    .eq("id", lancamentoId)
+    .is("cancelled_at", null)
+    .select("id")
+    .maybeSingle();
+  if (error) throw new Error("Não foi possível excluir o lançamento. Tente de novo.");
+  if (!data) throw new Error("Lançamento não encontrado ou já excluído.");
+
+  const evento = {
+    company_id: EMPRESA_ID,
+    user_id: usuarioId,
+    entity: "expense",
+    entity_id: lancamentoId,
+    action: "expense.deleted",
+    metadata: JSON.stringify({ ownerId, competencia }),
+  };
+  const primeira = await db.from("audit_events").insert(evento);
+  if (!primeira.error) return;
+  const segunda = await db.from("audit_events").insert(evento);
+  if (segunda.error) {
+    throw new Error(`O lançamento foi excluído (registro ${lancamentoId}), mas não foi possível registrar na auditoria. Avise o dono do projeto.`);
+  }
+}
+
 /** Quantidade de lançamentos de cada locador na competência, numa consulta só (para a lista de locadores). */
 export async function contarLancamentosPorLocador(competencia: string): Promise<Map<number, number>> {
   const { data, error } = await obterClienteServidor()
     .from("monthly_expense_items")
     .select("owner_id")
     .eq("company_id", EMPRESA_ID)
-    .eq("competence", competencia);
+    .eq("competence", competencia)
+    .is("cancelled_at", null);
   if (error) throw new Error("Não foi possível contar os lançamentos.");
   const mapa = new Map<number, number>();
   for (const l of data ?? []) mapa.set(l.owner_id, (mapa.get(l.owner_id) ?? 0) + 1);
@@ -155,7 +190,8 @@ export async function despesasCobraDoLocadorPorLocador(competencia: string): Pro
     .select("owner_id, amount_cents")
     .eq("company_id", EMPRESA_ID)
     .eq("competence", competencia)
-    .eq("charged_to", "owner");
+    .eq("charged_to", "owner")
+    .is("cancelled_at", null);
   if (error) throw new Error("Não foi possível carregar as despesas do mês.");
   const mapa = new Map<number, number>();
   for (const linha of data ?? []) {
