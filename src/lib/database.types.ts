@@ -1503,6 +1503,7 @@ export type Database = {
           created_at: string
           created_by: number
           description: string
+          cancelled_at: string | null
           expense_date: string
           id: number
           notes: string | null
@@ -1511,6 +1512,7 @@ export type Database = {
         }
         Insert: {
           amount_cents: number
+          cancelled_at?: string | null
           charged_to?: string
           company_id: number
           competence: string
@@ -1526,6 +1528,7 @@ export type Database = {
         }
         Update: {
           amount_cents?: number
+          cancelled_at?: string | null
           charged_to?: string
           company_id?: number
           competence?: string

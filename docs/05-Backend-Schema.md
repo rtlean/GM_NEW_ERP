@@ -22,7 +22,7 @@ O sistema antigo **continua em uso** sobre essas tabelas. Consequências:
 | contratos | `contract_rent_changes` | contract_id, rent_cents, previous_rent_cents, effective_date | 2 |
 | contratos | `contract_documents` | contract_id, file_name, storage_key, storage_url | 7 |
 | mês | `monthly_entries` | contract_id, competence (`AAAA-MM`), due_date, payment_date, status, rent_cents, paid_cents, pending_cents, encargos | 223 |
-| lançamentos | `monthly_expense_items` | competence, owner_id, property_id, description, amount_cents, charged_to | 95 |
+| lançamentos | `monthly_expense_items` | competence, owner_id, property_id, description, amount_cents, charged_to, cancelled_at (exclusão lógica) | 95 |
 
 Cobranças do mês (US-4.1, sem migração): `monthly_entries` recebe uma linha por contrato ativo e competência (`status` `open`, `rent_cents`, `pending_cents`, `due_date` dia 10). Já existem linhas de 2026-09 a 2026-11 do sistema antigo; a geração não as altera. Trava única por contrato + competência já existe (`monthly_entries_contract_competence_uq`); a geração ignora duplicata sem erro.
 
@@ -32,7 +32,7 @@ Aditivo de reajuste em PDF (US-4.7, sem migração): gera PDF com `pdf-lib` e gr
 
 Reajuste pelo índice (US-4.6, sem migração): grava em `contract_rent_changes` com observação `Reajuste <índice> <percentual>%`. Usa `contracts.adjustment_index` e o dia do início do contrato.
 
-Lançamentos do locador (US-4.4, sem migração): categoria em `control_account_id` (contas de `controles_conta` ativas), data em `expense_date`, observação em `notes`, quem lançou em `created_by`. `charged_to` aceita `owner` ou `tenant` (o banco não tem "imobiliária"). Sem exclusão: corrigir é editar.
+Lançamentos do locador (US-4.4, sem migração): categoria em `control_account_id` (contas de `controles_conta` ativas), data em `expense_date`, observação em `notes`, quem lançou em `created_by`. `charged_to` aceita `owner` ou `tenant` (o banco não tem "imobiliária"). Exclusão lógica (dez/2026, migração aditiva `20261208120000_lancamento_cancelado`): só o administrador exclui; a linha recebe `cancelled_at` e some da lista e dos totais. Nada é apagado do banco. Quem lança (operacional) corrige por edição.
 | relatórios | `generated_reports`, `report_notes`, `report_exclusions`, `competence_closures` | — | 234 / 6 / 1 / 4 |
 | auditoria | `audit_events` | — | 2770 |
 
