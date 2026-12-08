@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { exigirAcesso, perfilAtual } from "@/lib/acesso";
+import { exigirAcesso } from "@/lib/acesso";
 import { formatarReais } from "@/lib/dinheiro";
 import { listarLocadoresParaPainel } from "@/lib/locadores";
 import { listarImoveisDoLocador } from "@/lib/imoveis";
@@ -29,7 +29,6 @@ function rotuloImovel(i: { codigo: string | null; tipo: string | null; endereco:
 
 export default async function PaginaLancamentos({ searchParams }: { searchParams: Promise<Params> }) {
   await exigirAcesso("lancamentos");
-  const perfil = await perfilAtual();
   const { locador, comp, q = "", editar, salvo } = await searchParams;
   const competencia = comp && competenciaValida(comp) ? comp : competenciaAtual();
 
@@ -158,9 +157,7 @@ export default async function PaginaLancamentos({ searchParams }: { searchParams
                       <Link href={`${base}&locador=${selecionado.id}&editar=${i.id}`} className="flex min-h-11 items-center rounded-[10px] border border-[#A9B4C6] bg-white px-3 text-[14px] font-medium text-[#0E1B33]">
                         Editar
                       </Link>
-                      {perfil?.role === "admin" ? (
-                        <BotaoExcluir acao={excluirLancamentoAction} ownerId={selecionado.id} competencia={competencia} lancamentoId={i.id} />
-                      ) : null}
+                      <BotaoExcluir acao={excluirLancamentoAction} ownerId={selecionado.id} competencia={competencia} lancamentoId={i.id} />
                     </div>
                   ))
                 )}

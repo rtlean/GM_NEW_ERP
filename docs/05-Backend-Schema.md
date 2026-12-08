@@ -32,7 +32,7 @@ Aditivo de reajuste em PDF (US-4.7, sem migração): gera PDF com `pdf-lib` e gr
 
 Reajuste pelo índice (US-4.6, sem migração): grava em `contract_rent_changes` com observação `Reajuste <índice> <percentual>%`. Usa `contracts.adjustment_index` e o dia do início do contrato.
 
-Lançamentos do locador (US-4.4, sem migração): categoria em `control_account_id` (contas de `controles_conta` ativas), data em `expense_date`, observação em `notes`, quem lançou em `created_by`. `charged_to` aceita `owner` ou `tenant` (o banco não tem "imobiliária"). Exclusão lógica (dez/2026, migração aditiva `20261208120000_lancamento_cancelado`): só o administrador exclui; a linha recebe `cancelled_at` e some da lista e dos totais. Nada é apagado do banco. Quem lança (operacional) corrige por edição.
+Lançamentos do locador (US-4.4, sem migração): categoria em `control_account_id` (contas de `controles_conta` ativas), data em `expense_date`, observação em `notes`, quem lançou em `created_by`. `charged_to` aceita `owner` ou `tenant` (o banco não tem "imobiliária"). Exclusão lógica (dez/2026, migração aditiva `20261208120000_lancamento_cancelado`): administrador e operacional excluem; a linha recebe `cancelled_at` e some da lista e dos totais. Nada é apagado do banco. Corrigir pode ser por edição ou exclusão.
 | relatórios | `generated_reports`, `report_notes`, `report_exclusions`, `competence_closures` | — | 234 / 6 / 1 / 4 |
 | auditoria | `audit_events` | — | 2770 |
 
