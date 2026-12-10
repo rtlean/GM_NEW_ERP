@@ -35,7 +35,6 @@ export const GRUPOS_DE_TELAS: { chave: string; rotulo: string; telas: { chave: s
     rotulo: "Locação",
     telas: [
       { chave: "contratos", rotulo: "Contratos" },
-      { chave: "minutas", rotulo: "Minutas" },
       { chave: "locadores", rotulo: "Locadores" },
       { chave: "locatarios", rotulo: "Locatários" },
       { chave: "lancamentos", rotulo: "Lançamentos" },
@@ -116,10 +115,14 @@ export function podeEntrar(perfil: Pick<PerfilAcesso, "status">): boolean {
   return perfil.status === "active";
 }
 
+/** Telas que todo usuário ativo abre, sem liberação do admin (decisão do dono, 10/12/2026). */
+export const TELAS_DE_TODOS: string[] = ["minutas"];
+
 /** Admin abre tudo; operacional só as telas liberadas, exceto as exclusivas do admin. */
 export function podeAbrirTela(perfil: PerfilAcesso | null, tela: string): boolean {
   if (!perfil || !podeEntrar(perfil)) return false;
   if (perfil.role === "admin") return true;
+  if (TELAS_DE_TODOS.includes(tela)) return true;
   if (TELAS_SO_ADMIN.includes(tela)) return false;
   return perfil.telas.includes(tela);
 }

@@ -49,9 +49,9 @@ describe("menu do design", () => {
     expect(grupoDoCaminho("/nao-existe")).toBeUndefined();
   });
 
-  it("oferece as 27 telas para liberar (inclui Minutas), e não inclui Usuários nem Pipeline (só o dono)", () => {
-    expect(TELAS_LIBERAVEIS).toHaveLength(27);
-    expect(TELAS_LIBERAVEIS).toContain("minutas");
+  it("oferece as 26 telas para liberar (Minutas é de todos, não entra na lista), e não inclui Usuários nem Pipeline (só o dono)", () => {
+    expect(TELAS_LIBERAVEIS).toHaveLength(26);
+    expect(TELAS_LIBERAVEIS).not.toContain("minutas");
     expect(TELAS_LIBERAVEIS).not.toContain("usuarios");
     expect(TELAS_LIBERAVEIS).not.toContain("pipeline");
   });
@@ -69,6 +69,6 @@ describe("menu do design", () => {
     const com = { ...sem, telas: ["hoje"] };
     expect(atalhosPermitidos(sem, ATALHOS)).toEqual([]);
     expect(atalhosPermitidos(com, ATALHOS).map((a) => a.rota)).toEqual(["hoje"]);
-    expect(menuPermitido(com)).toEqual([]);
+    expect(menuPermitido(com).flatMap((g) => g.itens.map((i) => i.rota))).toEqual(["minutas"]);
   });
 });
