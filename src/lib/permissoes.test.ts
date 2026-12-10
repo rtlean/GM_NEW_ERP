@@ -33,6 +33,10 @@ describe("podeAbrirTela", () => {
     expect(podeAbrirTela(operacional, "lancamentos")).toBe(false);
   });
 
+  it("operacional abre Minutas sem precisar de liberação do admin", () => {
+    expect(podeAbrirTela({ role: "user", status: "active", telas: [] }, "minutas")).toBe(true);
+  });
+
   it("operacional nunca abre Usuários, mesmo se estiver na lista de telas", () => {
     const comUsuarios: PerfilAcesso = { role: "user", status: "active", telas: ["usuarios"] };
     expect(podeAbrirTela(comUsuarios, "usuarios")).toBe(false);
@@ -55,7 +59,7 @@ describe("menuPermitido", () => {
 
   it("operacional vê só as telas liberadas e grupos vazios somem", () => {
     const rotas = menuPermitido(operacional).flatMap((g) => g.itens.map((i) => i.rota));
-    expect(rotas).toEqual(["contratos", "locadores"]);
+    expect(rotas).toEqual(["contratos", "minutas", "locadores"]);
     expect(menuPermitido(operacional).map((g) => g.rotulo)).toEqual(["Locação"]);
   });
 
@@ -67,7 +71,7 @@ describe("menuPermitido", () => {
 describe("primeiraRotaPermitida", () => {
   it("escolhe a primeira tela liberada para o login", () => {
     expect(primeiraRotaPermitida(operacional)?.rota).toBe("contratos");
-    expect(primeiraRotaPermitida({ ...operacional, telas: [] })).toBeUndefined();
+    expect(primeiraRotaPermitida({ ...operacional, telas: [] })?.rota).toBe("minutas");
   });
 });
 

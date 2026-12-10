@@ -24,7 +24,7 @@ Fluxo:
 Critérios:
 - Dado um locatário sem arquivo, então a linha mostra "Sem minuta" e o botão "Anexar minuta".
 - Dado o filtro "Aguardando preenchimento", então só aparecem os locatários com essa situação.
-- Dado um usuário operacional sem a tela "Minutas" liberada em Usuários e acessos, então "Minutas" não aparece no menu e /minutas responde "Sem permissão".
+- Dado um usuário operacional, então "Minutas" aparece no menu e /minutas abre, sem precisar de liberação em Usuários e acessos (decisão do dono, 10/12/2026).
 
 Tamanho: M · Depende de: nenhuma.
 
@@ -72,7 +72,7 @@ Pedido do dono: um locatário pode ter mais de uma minuta (há casos com mais de
 - Cada envio vira uma minuta nova. Nenhuma é substituída. O arquivo fica guardado com caminho próprio no bucket `contract-drafts`.
 - A tela mostra, para o locatário escolhido, a lista de todas as minutas: data, quem enviou, situação e botão Baixar.
 - A situação na lista principal é a da minuta mais recente.
-- **Arquivar** (só administrador): a minuta sai da lista principal e vai para "Arquivadas", sem ser apagada. **Restaurar** (só administrador) devolve para a lista. Decisão do dono: não há exclusão definitiva, porque as regras do projeto proíbem apagar registros de negócio.
+- **Arquivar** (administrador e operacional): a minuta sai da lista principal e vai para "Arquivadas", sem ser apagada. **Restaurar** (administrador e operacional) devolve para a lista. Decisão do dono, 10/12/2026. Decisão do dono: não há exclusão definitiva, porque as regras do projeto proíbem apagar registros de negócio.
 - Migração aditiva `20261202100000_minutas_arquivos.sql`: cria a tabela `minutas_arquivos` e copia as minutas atuais de `minutas_locatarios`. A tabela antiga continua no banco, sem uso.
 - Ação de arquivar e restaurar fica registrada na auditoria.
 
@@ -82,3 +82,7 @@ Roteiro de teste:
 3. Clique em Arquivar numa delas. Ela some da lista e aparece em "Arquivadas". Clique em Restaurar e ela volta.
 4. Entre como usuário operacional (secretária). Ela consegue anexar e baixar, mas não vê os botões Arquivar e Restaurar.
 5. Baixe uma minuta e confira se o arquivo abre no Word.
+
+## Atualização (10/12/2026)
+- Operacional abre a aba Minutas sem liberação do admin; anexa, baixa, arquiva/restaura e envia ao dono por e-mail.
+- "Enviar por e-mail" abre o programa de e-mail com assunto e texto prontos. O anexo é colocado à mão (o navegador não anexa arquivo). Envio automático pelo sistema continua fora da v1.

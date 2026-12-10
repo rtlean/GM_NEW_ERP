@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { exigirAcesso, perfilAtual } from "@/lib/acesso";
+import { exigirAcesso } from "@/lib/acesso";
 import { mascararDocumento } from "@/lib/locadores";
 import { listarArquivosDoLocatario, listarMinutas, type ArquivoDoLocatario } from "@/lib/minutas";
 import { contarSituacoes, lerFiltroSituacao, ROTULO_SITUACAO, type FiltroSituacao, type Situacao } from "@/lib/minutas-regras";
@@ -38,11 +38,7 @@ export default async function PaginaMinutas({
   const contagem = contarSituacoes(todas.map((m) => m.situacao));
   const lista = filtro === "todas" ? todas : todas.filter((m) => m.situacao === filtro);
   const selecionado = lista.find((m) => m.locatarioId === Number(id)) ?? lista[0];
-  const [minutasDoLocatario, perfil] = await Promise.all([
-    selecionado ? listarArquivosDoLocatario(selecionado.locatarioId) : Promise.resolve({ ativas: [], arquivadas: [] }),
-    perfilAtual(),
-  ]);
-  const ehAdmin = perfil?.role === "admin";
+  const minutasDoLocatario = selecionado ? await listarArquivosDoLocatario(selecionado.locatarioId) : { ativas: [], arquivadas: [] };
 
   const params = (extra: Record<string, string>) =>
     new URLSearchParams({ ...(busca ? { busca } : {}), ...(filtro !== "todas" ? { situacao: filtro } : {}), ...(soAtivos ? { ativos: "1" } : {}), ...extra });
@@ -147,14 +143,14 @@ export default async function PaginaMinutas({
             {minutasDoLocatario.ativas.length === 0 ? (
               <p className="rounded-xl bg-[#F6F8FC] p-3.5 text-[#4F5B72]">Nenhuma minuta anexada para este locatário.</p>
             ) : (
-              <ListaMinutas arquivos={minutasDoLocatario.ativas} ehAdmin={ehAdmin} locatarioId={selecionado.locatarioId} />
+              <ListaMinutas arquivos={minutasDoLocatario.ativas} />
             )}
 
             {minutasDoLocatario.arquivadas.length > 0 ? (
               <details className="rounded-xl border border-[#E8ECF3] p-3.5">
                 <summary className="cursor-pointer font-semibold text-[#4F5B72]">Arquivadas ({minutasDoLocatario.arquivadas.length})</summary>
                 <div className="mt-3">
-                  <ListaMinutas arquivos={minutasDoLocatario.arquivadas} ehAdmin={ehAdmin} locatarioId={selecionado.locatarioId} arquivadas />
+                  <ListaMinutas arquivos={minutasDoLocatario.arquivadas} arquivadas />
                 </div>
               </details>
             ) : null}
@@ -171,7 +167,7 @@ export default async function PaginaMinutas({
   );
 }
 
-function ListaMinutas({ arquivos, ehAdmin, arquivadas = false }: { arquivos: ArquivoDoLocatario[]; ehAdmin: boolean; locatarioId?: number; arquivadas?: boolean }) {
+function ListaMinutas({ arquivos, arquivadas = false }: { arquivos: ArquivoDoLocatario[]; arquivadas?: boolean }) {
   return (
     <ul className="flex flex-col gap-2">
       {arquivos.map((a) => (
@@ -187,18 +183,24 @@ function ListaMinutas({ arquivos, ehAdmin, arquivadas = false }: { arquivos: Arq
             <a href={`/api/minutas/arquivo/${a.id}`} className="flex min-h-11 items-center rounded-[10px] border border-[#A9B4C6] px-4 font-semibold text-[#002356]">
               Baixar
             </a>
-            {ehAdmin ? (
-              <form action={alterarArquivamentoAction}>
-                <input type="hidden" name="arquivoId" value={a.id} />
-                <button
-                  name="acao"
-                  value={arquivadas ? "restaurar" : "arquivar"}
-                  className="min-h-11 rounded-[10px] border border-[#A9B4C6] px-4 font-semibold text-[#002356]"
-                >
-                  {arquivadas ? "Restaurar" : "Arquivar"}
-                </button>
-              </form>
-            ) : null}
+            {arquivadas ? null : (
+              <a
+                href={`mailto:?subject=${encodeURIComponent(`Minuta: ${a.nome}`)}&body=${encodeURIComponent("Segue a minuta preenchida. Anexe o arquivo baixado antes de enviar.")}`}
+                className="flex min-h-11 items-center rounded-[10px] border border-[#A9B4C6] px-4 font-semibold text-[#002356]"
+              >
+                Enviar por e-mail
+              </a>
+            )}
+            <form action={alterarArquivamentoAction}>
+              <input type="hidden" name="arquivoId" value={a.id} />
+              <button
+                name="acao"
+                value={arquivadas ? "restaurar" : "arquivar"}
+                className="min-h-11 rounded-[10px] border border-[#A9B4C6] px-4 font-semibold text-[#002356]"
+              >
+                {arquivadas ? "Restaurar" : "Arquivar"}
+              </button>
+            </form>
           </span>
         </li>
       ))}

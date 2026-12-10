@@ -33,13 +33,11 @@ export async function anexarMinutaAction(_anterior: EstadoMinuta, formData: Form
   redirect(`/minutas?${destino.toString()}`);
 }
 
-/** Arquiva ou restaura uma minuta. Só administrador. Nada é apagado. */
+/** Arquiva ou restaura uma minuta. Admin e operacional. Nada é apagado. */
 export async function alterarArquivamentoAction(formData: FormData): Promise<void> {
   await exigirAcesso("minutas");
-  const perfil = await perfilAtual();
   const usuarioId = await idUsuarioAtual();
-  if (!perfil || !usuarioId) redirect("/login");
-  if (perfil.role !== "admin") throw new Error("Só o administrador pode arquivar ou restaurar minutas.");
+  if (!usuarioId) redirect("/login");
 
   const arquivoId = Number(formData.get("arquivoId"));
   if (!Number.isInteger(arquivoId) || arquivoId <= 0) throw new Error("Minuta inválida.");
