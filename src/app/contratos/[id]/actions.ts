@@ -5,6 +5,7 @@ import { exigirAcesso, idUsuarioAtual } from "@/lib/acesso";
 import { anexarDocumento } from "@/lib/contratos-documentos";
 import { registrarAlteracaoAluguel } from "@/lib/contratos-aluguel";
 import { encerrarContrato } from "@/lib/contratos-encerrar";
+import { excluirVinculo } from "@/lib/contratos-excluir-vinculo";
 import { competenciaAtual, validarAlteracaoAluguel } from "@/lib/contratos-aluguel-regras";
 
 export type EstadoAnexo = { erro?: string } | undefined;
@@ -85,4 +86,17 @@ export async function encerrarContratoAction(_anterior: EstadoEncerrar, formData
     return { erro: erro instanceof Error ? erro.message : "Não foi possível encerrar o contrato." };
   }
   redirect(`/contratos/${contratoId}?encerrado=${ultimoMesCobrado}`);
+}
+
+/** Exclui o vínculo do locatário com este locador/imóvel: encerra o contrato e cancela cobranças em aberto. Nada é apagado. */
+export async function excluirVinculoAction(formData: FormData): Promise<void> {
+  await exigirAcesso("contratos");
+
+  const contratoId = Number(formData.get("contratoId"));
+  if (!Number.isInteger(contratoId) || contratoId <= 0) throw new Error("Contrato inválido.");
+  const usuarioId = await idUsuarioAtual();
+  if (!usuarioId) redirect("/login");
+
+  await excluirVinculo({ contratoId, usuarioId, confirmouHistorico: formData.get("confirmouHistorico") === "sim" });
+  redirect(`/contratos/${contratoId}?excluido=1`);
 }
