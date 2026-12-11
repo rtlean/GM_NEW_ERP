@@ -17,7 +17,7 @@ export default async function PaginaRelatorio({ searchParams }: { searchParams: 
   await exigirAcesso("relatorio");
   const { comp, dono } = await searchParams;
   const competencia = comp && competenciaValida(comp) ? comp : competenciaAtual();
-  const locadores = await listarLocadoresDoRelatorio(competencia);
+  const locadores = await listarLocadoresDoRelatorio();
   const escolhido = Number(dono) || locadores[0]?.id;
   const relatorio = escolhido ? await montarRelatorio(escolhido, competencia) : null;
   const podeConferir = podeMarcarConferencia(await perfilAtual());
@@ -68,7 +68,7 @@ export default async function PaginaRelatorio({ searchParams }: { searchParams: 
 
       <div className="flex flex-wrap items-start gap-4">
         <nav aria-label="Locadores" className="no-print flex max-h-[1000px] min-w-[240px] flex-1 flex-col gap-1.5 overflow-y-auto">
-          {locadores.length === 0 ? <p className="text-muted">Nenhum locador com movimento nesta competência.</p> : null}
+          {locadores.length === 0 ? <p className="text-muted">Nenhum locador cadastrado.</p> : null}
           {locadores.map((l) => {
             const ativo = l.id === escolhido;
             return (
