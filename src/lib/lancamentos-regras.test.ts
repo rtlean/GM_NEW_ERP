@@ -25,6 +25,24 @@ describe("validarLancamento", () => {
     expect(r).toMatchObject({ ok: true, dados: { imovelId: 42, cobrarDe: "tenant" } });
   });
 
+  it("crédito do locador é gravado como valor negativo", () => {
+    expect(validarLancamento({ ...ok, tipo: "credito" }, ativas)).toMatchObject({ ok: true, dados: { valorCentavos: -35050, cobrarDe: "owner" } });
+  });
+
+  it("crédito do locatário exige imóvel e fica negativo", () => {
+    expect(validarLancamento({ ...ok, tipo: "credito", cobrarDe: "locatario" }, ativas)).toMatchObject({ ok: false, erros: { imovelId: expect.any(String) } });
+    expect(validarLancamento({ ...ok, tipo: "credito", cobrarDe: "locatario", imovelId: "42" }, ativas)).toMatchObject({ ok: true, dados: { valorCentavos: -35050, cobrarDe: "tenant" } });
+  });
+
+  it("despesa do locatário sem imóvel é recusada", () => {
+    expect(validarLancamento({ ...ok, cobrarDe: "locatario" }, ativas)).toMatchObject({ ok: false, erros: { imovelId: expect.any(String) } });
+  });
+
+  it("recusa tipo desconhecido e sem tipo assume despesa", () => {
+    expect(validarLancamento({ ...ok, tipo: "outro" }, ativas)).toMatchObject({ ok: false, erros: { tipo: expect.any(String) } });
+    expect(validarLancamento(ok, ativas)).toMatchObject({ ok: true, dados: { valorCentavos: 35050 } });
+  });
+
   it("recusa categoria que não está entre as ativas", () => {
     expect(validarLancamento({ ...ok, categoriaId: "99" }, ativas)).toMatchObject({ ok: false, erros: { categoriaId: expect.any(String) } });
   });

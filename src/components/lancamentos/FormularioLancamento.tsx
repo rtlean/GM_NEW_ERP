@@ -18,6 +18,7 @@ export type DadosEdicao = {
   cobrarDe: "owner" | "tenant";
   descricao: string;
   observacao: string;
+  tipo: "despesa" | "credito";
 };
 
 type Props = {
@@ -101,6 +102,14 @@ export function FormularioLancamento({ ownerId, competencia, nomeLocador, imovei
               <option key={c.valor} value={c.valor}>{c.rotulo}</option>
             ))}
           </select>
+        </label>
+        <label className="flex flex-col gap-1 font-semibold">
+          Tipo
+          <select name="tipo" defaultValue={edicao?.tipo ?? "despesa"} className={campo}>
+            <option value="despesa">Despesa</option>
+            <option value="credito">Crédito</option>
+          </select>
+          <span className="text-[12px] font-normal text-muted">Crédito reduz a cobrança do mês escolhido (locatário) ou aumenta o repasse (locador).</span>
         </label>
       </div>
 

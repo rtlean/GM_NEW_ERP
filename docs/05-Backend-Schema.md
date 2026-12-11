@@ -34,6 +34,13 @@ Reajuste pelo índice (US-4.6, sem migração): grava em `contract_rent_changes`
 
 Lançamentos do locador (US-4.4, sem migração): categoria em `control_account_id` (contas de `controles_conta` ativas), data em `expense_date`, observação em `notes`, quem lançou em `created_by`. `charged_to` aceita `owner` ou `tenant` (o banco não tem "imobiliária"). Exclusão lógica (dez/2026, migração aditiva `20261208120000_lancamento_cancelado`): administrador e operacional excluem; a linha recebe `cancelled_at` e some da lista e dos totais. Nada é apagado do banco. Corrigir pode ser por edição ou exclusão.
 
+Crédito (dez/2026, sem migração): o formulário tem "Tipo: Despesa ou Crédito". Crédito é gravado com `amount_cents` negativo.
+- Crédito do locador (`charged_to = owner`): reduz "Despesas cobradas do locador" na tela de Lançamentos e a despesa do repasse, então o repasse do mês escolhido sobe.
+- Débito e crédito do locatário (`charged_to = tenant`) exigem `property_id`. Entram na cobrança do locatário do mesmo imóvel e mês: `charges_cents` = débitos − créditos aplicados; `pending_cents` = aluguel + `charges_cents` − pago (sem negativo). O crédito abate primeiro a cobrança do mês escolhido.
+- Crédito maior que a cobrança: a diferença vira lançamento automático no mês seguinte (`charged_to = tenant`, categoria "Outras", descrição "Saldo a favor de MM/AAAA (crédito excedente)", observação "Gerado automaticamente..."). Se o mês seguinte já tem cobrança, ela é recalculada.
+- Ao lançar, editar ou excluir um lançamento do locatário, a cobrança do mês é recalculada na hora, se já existir. Cobrança paga ou cancelada não é mexida.
+- Auditoria: `expense.credit_created`, `expense.balance_created`.
+
 Exclusão de vínculo locatário × imóvel (dez/2026, sem migração): o contrato vira `ended` com data de fim de hoje; cobranças `open`/`overdue` viram `cancelled`; cobranças pagas ficam (exige confirmação de que o histórico pode sair das telas); minutas do locatário são arquivadas só se ele não tiver outro contrato ativo. Evento de auditoria `contract.vinculo_excluido`. Nada é apagado. Na tela de Locatários, o botão "Excluir locatário" aplica isso a todos os contratos ativos dele (confere cobrança paga antes de mexer em qualquer um).
 | relatórios | `generated_reports`, `report_notes`, `report_exclusions`, `competence_closures` | — | 234 / 6 / 1 / 4 |
 | auditoria | `audit_events` | — | 2770 |

@@ -61,11 +61,12 @@ export default async function PaginaLancamentos({ searchParams }: { searchParams
         id: alvo.id,
         categoriaId: alvo.categoriaId,
         imovelId: alvo.imovelId,
-        valor: (alvo.valorCentavos / 100).toFixed(2).replace(".", ","),
+        valor: (Math.abs(alvo.valorCentavos) / 100).toFixed(2).replace(".", ","),
         data: alvo.data,
         cobrarDe: alvo.cobrarDe,
         descricao: alvo.descricao,
         observacao: alvo.observacao ?? "",
+        tipo: alvo.valorCentavos < 0 ? "credito" : "despesa",
       };
     }
   }

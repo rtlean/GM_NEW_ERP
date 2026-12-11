@@ -53,7 +53,8 @@ export async function listarRepasses(competencia: string): Promise<LinhaRepasse[
         liberadoCentavos: feito?.valor ?? null,
       };
     })
-    .filter((l) => l.recebidoCentavos > 0 || l.despesasCentavos > 0 || l.liberadoEm !== null)
+    // Crédito do locador deixa despesa negativa: também mostra o locador com movimento.
+    .filter((l) => l.recebidoCentavos > 0 || l.despesasCentavos !== 0 || l.liberadoEm !== null)
     .sort((a, b) => a.nome.localeCompare(b.nome));
 }
 
