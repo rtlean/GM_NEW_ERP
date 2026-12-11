@@ -9,6 +9,8 @@ import { competenciaAtual, competenciaParaTexto } from "@/lib/contratos-aluguel-
 import { buscarParaEncerrar } from "@/lib/contratos-encerrar";
 import { hojeSaoPaulo } from "@/lib/contratos-encerrar-regras";
 import { FormularioEncerrar } from "@/components/contratos/FormularioEncerrar";
+import { BotaoExcluirVinculo } from "@/components/contratos/BotaoExcluirVinculo";
+import { excluirVinculoAction } from "./actions";
 import { FormularioAnexo } from "@/components/contratos/FormularioAnexo";
 import { FormularioAluguel } from "@/components/contratos/FormularioAluguel";
 
@@ -158,6 +160,15 @@ export default async function PaginaContrato({
             enderecoImovel={paraEncerrar.enderecoImovel}
             hoje={hojeSaoPaulo()}
           />
+        </section>
+      ) : null}
+      {ativo ? (
+        <section className="flex flex-col gap-4 rounded-2xl border border-line bg-white p-5 shadow-[0_1px_2px_rgba(0,35,86,.04),0_8px_24px_rgba(0,35,86,.06)]">
+          <h2 className="text-[18px] font-bold text-navy">Excluir vínculo com o imóvel</h2>
+          <p className="text-[14px] text-muted">
+            Encerra este contrato, cancela as cobranças em aberto e arquiva as minutas, se o locatário não tiver outro contrato ativo. Nada é apagado do banco.
+          </p>
+          <BotaoExcluirVinculo acao={excluirVinculoAction} contratoId={contrato.id} />
         </section>
       ) : null}
     </div>
