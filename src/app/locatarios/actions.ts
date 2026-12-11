@@ -2,7 +2,8 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { exigirAcesso } from "@/lib/acesso";
+import { exigirAcesso, idUsuarioAtual } from "@/lib/acesso";
+import { excluirVinculosDoLocatario } from "@/lib/contratos-excluir-vinculo";
 import { validarLocatario, type EntradaLocatario } from "@/lib/cadastro-locatario";
 import { locatarioComDocumento, locatarioComNome, salvarLocatario } from "@/lib/locatarios";
 
@@ -55,4 +56,17 @@ export async function salvarLocatarioAction(_anterior: EstadoLocatario | undefin
 
   revalidatePath("/locatarios");
   redirect(`/locatarios?id=${gravadoId}&salvo=${id ? "editado" : "criado"}`);
+}
+
+/** Exclui o vínculo do locatário com todos os imóveis ativos (por status, sem apagar). Admin e operacional. */
+export async function excluirLocatarioAction(formData: FormData): Promise<void> {
+  await exigirAcesso("locatarios");
+  const tenantId = Number(formData.get("tenantId"));
+  if (!Number.isInteger(tenantId) || tenantId <= 0) throw new Error("Locatário inválido.");
+  const usuarioId = await idUsuarioAtual();
+  if (!usuarioId) redirect("/login");
+
+  await excluirVinculosDoLocatario({ tenantId, usuarioId, confirmouHistorico: formData.get("confirmouHistorico") === "sim" });
+  revalidatePath("/locatarios");
+  redirect(`/locatarios?id=${tenantId}&excluido=1`);
 }

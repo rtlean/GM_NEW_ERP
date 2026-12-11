@@ -83,3 +83,36 @@ export async function excluirVinculo({ contratoId, usuarioId, confirmouHistorico
     throw new Error(`A exclusão foi feita (contrato ${contratoId}), mas não foi possível registrar na auditoria. Avise o dono do projeto.`);
   }
 }
+
+/** Exclui o vínculo do locatário com todos os imóveis (contratos ativos). Confere cobrança paga antes de mexer em qualquer um. */
+export async function excluirVinculosDoLocatario({ tenantId, usuarioId, confirmouHistorico }: { tenantId: number; usuarioId: number; confirmouHistorico: boolean }): Promise<number> {
+  const db = obterClienteServidor();
+  const { data: ativos, error } = await db
+    .from("contracts")
+    .select("id")
+    .eq("company_id", EMPRESA_ID)
+    .eq("tenant_id", tenantId)
+    .eq("status", "active");
+  if (error) throw new Error("Não foi possível carregar os contratos do locatário.");
+  const ids = (ativos ?? []).map((c) => c.id);
+  if (ids.length === 0) throw new Error("Este locatário não tem contrato ativo.");
+
+  if (!confirmouHistorico) {
+    const { data: pagas, error: erroPagas } = await db
+      .from("monthly_entries")
+      .select("id")
+      .eq("company_id", EMPRESA_ID)
+      .in("contract_id", ids)
+      .or("paid_cents.gt.0,status.eq.paid,status.eq.partial")
+      .limit(1);
+    if (erroPagas) throw new Error("Não foi possível conferir as cobranças pagas.");
+    if ((pagas ?? []).length > 0) {
+      throw new Error("Algum contrato deste locatário tem cobranças pagas. Confirme que o histórico pode sair das telas para excluir.");
+    }
+  }
+
+  for (const contratoId of ids) {
+    await excluirVinculo({ contratoId, usuarioId, confirmouHistorico });
+  }
+  return ids.length;
+}
