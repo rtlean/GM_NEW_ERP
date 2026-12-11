@@ -222,3 +222,32 @@ export function dataHoraTexto(iso: string): string {
   return `${v("day")}/${v("month")}/${v("year")} ${v("hour")}:${v("minute")}`;
 }
 
+
+export type ContratoDoRelatorio = { id: number; tenantId: number | null; propertyId: number | null; aluguelCentavos: number };
+
+/**
+ * Acrescenta ao relatório o contrato ativo de imóvel do locador que ainda não tem cobrança no mês.
+ * Assim o locatário aparece com o aluguel do contrato, mesmo sem cobrança gerada. Sem pagamento e sem pendência.
+ */
+export function completarCobrancasComContratos<C extends { contratoId: number }>(
+  cobrancas: C[],
+  contratos: ContratoDoRelatorio[],
+  idsImoveisDoLocador: Set<number>,
+): (C | { contratoId: number; tenantId: number | null; propertyId: number | null; aluguelCentavos: number; pagoCentavos: number; pendenciaCentavos: number; multaCentavos: number; vencimento: null; dataPagamento: null; status: "open" })[] {
+  const comCobranca = new Set(cobrancas.map((c) => c.contratoId));
+  const semCobranca = contratos
+    .filter((c) => c.propertyId !== null && idsImoveisDoLocador.has(c.propertyId) && !comCobranca.has(c.id))
+    .map((c) => ({
+      contratoId: c.id,
+      tenantId: c.tenantId,
+      propertyId: c.propertyId,
+      aluguelCentavos: c.aluguelCentavos,
+      pagoCentavos: 0,
+      pendenciaCentavos: 0,
+      multaCentavos: 0,
+      vencimento: null as null,
+      dataPagamento: null as null,
+      status: "open" as const,
+    }));
+  return [...cobrancas, ...semCobranca];
+}
