@@ -11,6 +11,7 @@ import { buscarConferencia, type ConferenciaRelatorio } from "./relatorio-confer
 import { TAXA_PADRAO_BPS } from "./repasses-regras";
 import {
   classificarCategoria,
+  completarCobrancasComContratos,
   competenciasAnteriores,
   montarLinhaLocatario,
   montarRateio,
@@ -77,10 +78,14 @@ type MesCalculado = {
 
 /** Monta as linhas de um mês do locador. Usado pela folha e pelo desempenho dos meses anteriores. */
 async function calcularMes(ownerId: number, competencia: string, taxaBps: number): Promise<MesCalculado> {
-  const [cobrancas, lancamentos] = await Promise.all([
+  const [cobrancasGeradas, lancamentos, contratos, imoveisDoLocador] = await Promise.all([
     cobrancasDoLocadorNaCompetencia(ownerId, competencia),
     listarLancamentos(ownerId, competencia),
+    listarContratosAtivosNaCompetencia(competencia),
+    listarImoveisDoLocador(ownerId),
   ]);
+  // Todo locatário ativo do locador aparece, com ou sem cobrança gerada no mês.
+  const cobrancas = completarCobrancasComContratos(cobrancasGeradas, contratos, new Set(imoveisDoLocador.map((i) => i.id)));
   const tenantIds = [...new Set(cobrancas.map((c) => c.tenantId).filter((id): id is number => id !== null))];
   const propertyIds = [...new Set(cobrancas.map((c) => c.propertyId).filter((id): id is number => id !== null))];
   const [inquilinos, imoveis] = await Promise.all([listarContatosDeLocatarios(tenantIds), imoveisPorIds(propertyIds)]);
