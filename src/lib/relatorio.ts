@@ -6,6 +6,7 @@ import { imoveisPorIds, listarImoveisDoLocador } from "./imoveis";
 import { listarContratosAtivosNaCompetencia } from "./contratos";
 import { listarLancamentos } from "./lancamentos";
 import { listarRepasses } from "./repasses";
+import { listarLocadoresParaPainel } from "./locadores";
 import { buscarConferencia, type ConferenciaRelatorio } from "./relatorio-conferencia";
 import { TAXA_PADRAO_BPS } from "./repasses-regras";
 import {
@@ -58,10 +59,10 @@ export type RelatorioLocador = {
   conferencia: ConferenciaRelatorio;
 };
 
-/** Locadores com movimento na competência (mesma lista da tela de Repasses). */
-export async function listarLocadoresDoRelatorio(competencia: string): Promise<{ id: number; nome: string }[]> {
-  const linhas = await listarRepasses(competencia);
-  return linhas.map((l) => ({ id: l.ownerId, nome: l.nome }));
+/** Todos os locadores, para o relatório: quem não tem movimento aparece e mostra a folha zerada. */
+export async function listarLocadoresDoRelatorio(): Promise<{ id: number; nome: string }[]> {
+  const locadores = await listarLocadoresParaPainel();
+  return locadores.map((l) => ({ id: l.id, nome: l.nome })).sort((a, b) => a.nome.localeCompare(b.nome));
 }
 
 type MesCalculado = {
