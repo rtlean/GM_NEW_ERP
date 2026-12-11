@@ -3,9 +3,13 @@ import { obterClienteServidor } from "./supabase/server";
 import { listarImoveisParaSelecao } from "./imoveis";
 import { listarContratosAtivosNaCompetencia } from "./contratos";
 import { planejarCobrancas, type CobrancaPlanejada } from "./cobrancas-gerar-regras";
+import { calcularCobrancaComLancamentos, proximaCompetencia, type ResultadoCalculoCobranca } from "./cobrancas-saldo-regras";
+import { chaveOwnerImovel, gravarSaldoAutomatico, itensDeLocatariosNaCompetencia } from "./lancamentos";
 
 // Gerar cobranças do mês (US-4.1). Grava em monthly_entries (uma linha por contrato e competência).
-// Nunca altera nem apaga linha existente. Toda consulta filtra company_id = 1.
+// Os lançamentos do locatário (débito soma, crédito abate) entram em charges_cents e pending_cents.
+// Crédito que sobra vira saldo do mês seguinte (lançamento automático, categoria "Outras").
+// Toda consulta filtra company_id = 1.
 
 const EMPRESA_ID = 1;
 const TAMANHO_LOTE = 100;
@@ -55,12 +59,26 @@ export async function gerarCobrancasDoMes({ competencia, usuarioId, contratoIds 
   if (!resultado.ok) throw new Error(resultado.erro);
   const { plano } = resultado;
 
+  // Lançamentos do locatário do mês, uma vez só, e o valor final de cada cobrança nova.
+  const itens = await itensDeLocatariosNaCompetencia(competencia);
+  const calculos = new Map<number, ResultadoCalculoCobranca>();
+  for (const c of plano.criar) {
+    const it = itens.get(chaveOwnerImovel(c.ownerId, c.propertyId)) ?? { debitosCentavos: 0, creditosCentavos: 0 };
+    calculos.set(
+      c.contratoId,
+      calcularCobrancaComLancamentos({ aluguelCentavos: c.aluguelCentavos, debitosCentavos: it.debitosCentavos, creditosCentavos: it.creditosCentavos, pagoCentavos: 0 }),
+    );
+  }
+
   for (let i = 0; i < plano.criar.length; i += TAMANHO_LOTE) {
     const lote = plano.criar.slice(i, i + TAMANHO_LOTE);
     // Trava única já existe no banco (contract_id, competence). Se outro clique gravou antes, a linha é ignorada, sem erro.
     const { error } = await db
       .from("monthly_entries")
-      .upsert(lote.map((c) => linhaDaCobranca(c, usuarioId)), { onConflict: "contract_id,competence", ignoreDuplicates: true });
+      .upsert(
+        lote.map((c) => linhaDaCobranca(c, calculos.get(c.contratoId) as ResultadoCalculoCobranca, usuarioId)),
+        { onConflict: "contract_id,competence", ignoreDuplicates: true },
+      );
     if (error) {
       const detalhe = `${error.message}${error.details ? ` | ${error.details}` : ""}${error.hint ? ` | dica: ${error.hint}` : ""}`;
       if (i === 0) {
@@ -69,6 +87,14 @@ export async function gerarCobrancasDoMes({ competencia, usuarioId, contratoIds 
       throw new Error(
         `Parte das cobranças foi gravada (${i} de ${plano.criar.length}) e a geração parou. Motivo do banco: ${detalhe}. Confira o mês antes de gerar de novo. Avise o dono do projeto.`,
       );
+    }
+  }
+
+  // Crédito que não coube no mês vira saldo do mês seguinte.
+  for (const c of plano.criar) {
+    const calculo = calculos.get(c.contratoId) as ResultadoCalculoCobranca;
+    if (calculo.excedenteCentavos > 0) {
+      await aplicarExcedente({ ownerId: c.ownerId, imovelId: c.propertyId, competencia, excedenteCentavos: calculo.excedenteCentavos, usuarioId });
     }
   }
 
@@ -90,7 +116,7 @@ export async function gerarCobrancasDoMes({ competencia, usuarioId, contratoIds 
   return { criadas: plano.criar.length, jaExistentes: plano.jaExistentes, totalCentavos: plano.totalCentavos };
 }
 
-function linhaDaCobranca(c: CobrancaPlanejada, usuarioId: number) {
+function linhaDaCobranca(c: CobrancaPlanejada, calculo: ResultadoCalculoCobranca, usuarioId: number) {
   return {
     company_id: EMPRESA_ID,
     contract_id: c.contratoId,
@@ -101,10 +127,103 @@ function linhaDaCobranca(c: CobrancaPlanejada, usuarioId: number) {
     due_date: c.vencimento,
     rent_cents: c.aluguelCentavos,
     paid_cents: 0,
-    pending_cents: c.aluguelCentavos,
+    charges_cents: calculo.chargesCents,
+    pending_cents: calculo.pendingCents,
     status: "open" as const,
     created_by: usuarioId,
   };
+}
+
+/** Grava o excedente como saldo do mês seguinte e, se mudou, recalcula a cobrança daquele mês (se já existir). */
+async function aplicarExcedente({
+  ownerId,
+  imovelId,
+  competencia,
+  excedenteCentavos,
+  usuarioId,
+}: {
+  ownerId: number;
+  imovelId: number;
+  competencia: string;
+  excedenteCentavos: number;
+  usuarioId: number;
+}): Promise<void> {
+  const destino = proximaCompetencia(competencia);
+  const mudou = await gravarSaldoAutomatico({
+    ownerId,
+    imovelId,
+    competenciaOrigem: competencia,
+    competenciaDestino: destino,
+    valorCentavos: excedenteCentavos,
+    usuarioId,
+  });
+  if (mudou) await recalcularCobrancaDoImovel({ ownerId, imovelId, competencia: destino, usuarioId });
+}
+
+/**
+ * Recalcula a cobrança de um locatário (imóvel do locador) numa competência, a partir dos lançamentos atuais.
+ * Não mexe em cobrança já paga ou cancelada: o histórico fica como foi cobrado. Sem cobrança gerada, não faz nada.
+ */
+export async function recalcularCobrancaDoImovel({
+  ownerId,
+  imovelId,
+  competencia,
+  usuarioId,
+}: {
+  ownerId: number;
+  imovelId: number;
+  competencia: string;
+  usuarioId: number;
+}): Promise<void> {
+  const db = obterClienteServidor();
+  const { data: cobrancas, error } = await db
+    .from("monthly_entries")
+    .select("id, rent_cents, paid_cents, charges_cents, pending_cents, status")
+    .eq("company_id", EMPRESA_ID)
+    .eq("owner_id", ownerId)
+    .eq("property_id", imovelId)
+    .eq("competence", competencia);
+  if (error) throw new Error("Não foi possível carregar a cobrança do mês.");
+  if (!cobrancas || cobrancas.length === 0) return;
+  if (cobrancas.length > 1) throw new Error("Há mais de uma cobrança deste imóvel no mês. Confira antes de lançar.");
+
+  const cobranca = cobrancas[0];
+  if (cobranca.status === "paid" || cobranca.status === "cancelled") return;
+
+  const it = (await itensDeLocatariosNaCompetencia(competencia)).get(chaveOwnerImovel(ownerId, imovelId)) ?? { debitosCentavos: 0, creditosCentavos: 0 };
+  const calculo = calcularCobrancaComLancamentos({
+    aluguelCentavos: cobranca.rent_cents,
+    debitosCentavos: it.debitosCentavos,
+    creditosCentavos: it.creditosCentavos,
+    pagoCentavos: cobranca.paid_cents,
+  });
+  if (calculo.chargesCents !== cobranca.charges_cents || calculo.pendingCents !== cobranca.pending_cents) {
+    const { error: erroAtualizar } = await db
+      .from("monthly_entries")
+      .update({ charges_cents: calculo.chargesCents, pending_cents: calculo.pendingCents })
+      .eq("id", cobranca.id);
+    if (erroAtualizar) throw new Error("Não foi possível atualizar a cobrança do mês.");
+  }
+
+  await aplicarExcedente({ ownerId, imovelId, competencia, excedenteCentavos: calculo.excedenteCentavos, usuarioId });
+}
+
+/** Recalcula as cobranças dos imóveis tocados por um lançamento (novo, editado ou excluído). Chamado pela tela de Lançamentos. */
+export async function recalcularCobrancasDosImoveis({
+  ownerId,
+  imovelIds,
+  competencia,
+  usuarioId,
+}: {
+  ownerId: number;
+  imovelIds: (number | null)[];
+  competencia: string;
+  usuarioId: number;
+}): Promise<void> {
+  const unicos = [...new Set(imovelIds.filter((id): id is number => id !== null))];
+  for (const imovelId of unicos) {
+    await recalcularCobrancaDoImovel({ ownerId, imovelId, competencia, usuarioId });
+  }
 }
 
 /**

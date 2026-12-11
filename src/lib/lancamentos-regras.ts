@@ -30,11 +30,14 @@ export type EntradaLancamento = {
   cobrarDe: string;
   descricao: string;
   observacao: string;
+  /** "despesa" (padrão) ou "credito". Crédito é gravado com valor negativo. */
+  tipo?: string;
 };
 
 export type DadosLancamento = {
   categoriaId: number;
   imovelId: number | null;
+  /** Negativo quando é crédito. */
   valorCentavos: number;
   data: string;
   cobrarDe: "owner" | "tenant";
@@ -69,15 +72,22 @@ export function validarLancamento(entrada: EntradaLancamento, categoriasAtivas: 
   const cobrar = COBRAR_DE.find((c) => c.valor === entrada.cobrarDe);
   if (!cobrar) erros.cobrarDe = "Escolha quem paga.";
 
+  // A cobrança do locatário é por imóvel: sem imóvel, o lançamento não tem onde abater nem somar.
+  if (cobrar?.valor === "locatario" && imovelId === null) erros.imovelId = "Para cobrar do locatário, escolha o imóvel.";
+
+  const tipo = entrada.tipo ?? "despesa";
+  if (tipo !== "despesa" && tipo !== "credito") erros.tipo = "Escolha se é despesa ou crédito.";
+
   const descricao = entrada.descricao.trim();
   if (!descricao) erros.descricao = "Informe a descrição.";
   else if (descricao.length > 200) erros.descricao = "A descrição passa de 200 caracteres.";
 
   const observacao = entrada.observacao.trim().slice(0, 300);
   if (Object.keys(erros).length > 0 || !cobrar) return { ok: false, erros };
+  const sinal = tipo === "credito" ? -1 : 1;
   return {
     ok: true,
-    dados: { categoriaId, imovelId, valorCentavos, data: entrada.data, cobrarDe: cobrar.banco, descricao, observacao: observacao || null },
+    dados: { categoriaId, imovelId, valorCentavos: sinal * valorCentavos, data: entrada.data, cobrarDe: cobrar.banco, descricao, observacao: observacao || null },
   };
 }
 

@@ -3,6 +3,7 @@
 import { redirect } from "next/navigation";
 import { exigirAcesso, idUsuarioAtual } from "@/lib/acesso";
 import { excluirLancamento, gravarLancamento, listarCategorias } from "@/lib/lancamentos";
+import { recalcularCobrancasDosImoveis } from "@/lib/cobrancas";
 import { competenciaValida, validarLancamento, type EntradaLancamento } from "@/lib/lancamentos-regras";
 
 export type EstadoLancamento = { erro?: string; erros?: Partial<Record<keyof EntradaLancamento, string>> } | undefined;
@@ -30,6 +31,7 @@ export async function gravarLancamentoAction(_anterior: EstadoLancamento, formDa
       cobrarDe: String(formData.get("cobrarDe") ?? ""),
       descricao: String(formData.get("descricao") ?? ""),
       observacao: String(formData.get("observacao") ?? ""),
+      tipo: String(formData.get("tipo") ?? "despesa"),
     },
     categoriasAtivas,
   );
@@ -40,7 +42,14 @@ export async function gravarLancamentoAction(_anterior: EstadoLancamento, formDa
 
   let id: number;
   try {
-    id = await gravarLancamento({ ownerId, competencia, dados: resultado.dados, usuarioId, lancamentoId });
+    const gravado = await gravarLancamento({ ownerId, competencia, dados: resultado.dados, usuarioId, lancamentoId });
+    id = gravado.id;
+    try {
+      await recalcularCobrancasDosImoveis({ ownerId, imovelIds: [resultado.dados.imovelId, gravado.imovelAnteriorId], competencia, usuarioId });
+    } catch (erro) {
+      const motivo = erro instanceof Error ? erro.message : "";
+      return { erro: `O lançamento foi gravado, mas a cobrança do locatário não foi atualizada. ${motivo} Avise o dono do projeto.` };
+    }
   } catch (erro) {
     return { erro: erro instanceof Error ? erro.message : "Não foi possível gravar o lançamento." };
   }
@@ -61,6 +70,7 @@ export async function excluirLancamentoAction(formData: FormData): Promise<void>
   const usuarioId = await idUsuarioAtual();
   if (!usuarioId) redirect("/login");
 
-  await excluirLancamento(ownerId, competencia, lancamentoId, usuarioId);
+  const excluido = await excluirLancamento(ownerId, competencia, lancamentoId, usuarioId);
+  await recalcularCobrancasDosImoveis({ ownerId, imovelIds: [excluido.imovelId], competencia, usuarioId });
   redirect(`/lancamentos?locador=${ownerId}&comp=${competencia}&salvo=excluido`);
 }
