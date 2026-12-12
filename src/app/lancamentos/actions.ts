@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { exigirAcesso, idUsuarioAtual } from "@/lib/acesso";
 import { excluirLancamento, gravarLancamento, listarCategorias } from "@/lib/lancamentos";
 import { recalcularCobrancasDosImoveis } from "@/lib/cobrancas";
+import { exigirRelatorioAberto } from "@/lib/fechamento-guarda";
 import { competenciaValida, validarLancamento, type EntradaLancamento } from "@/lib/lancamentos-regras";
 
 export type EstadoLancamento = { erro?: string; erros?: Partial<Record<keyof EntradaLancamento, string>> } | undefined;
@@ -42,6 +43,7 @@ export async function gravarLancamentoAction(_anterior: EstadoLancamento, formDa
 
   let id: number;
   try {
+    await exigirRelatorioAberto(ownerId, competencia);
     const gravado = await gravarLancamento({ ownerId, competencia, dados: resultado.dados, usuarioId, lancamentoId });
     id = gravado.id;
     try {
@@ -70,6 +72,7 @@ export async function excluirLancamentoAction(formData: FormData): Promise<void>
   const usuarioId = await idUsuarioAtual();
   if (!usuarioId) redirect("/login");
 
+  await exigirRelatorioAberto(ownerId, competencia);
   const excluido = await excluirLancamento(ownerId, competencia, lancamentoId, usuarioId);
   await recalcularCobrancasDosImoveis({ ownerId, imovelIds: [excluido.imovelId], competencia, usuarioId });
   redirect(`/lancamentos?locador=${ownerId}&comp=${competencia}&salvo=excluido`);

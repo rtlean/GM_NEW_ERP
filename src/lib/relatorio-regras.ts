@@ -251,3 +251,8 @@ export function completarCobrancasComContratos<C extends { contratoId: number }>
     }));
   return [...cobrancas, ...semCobranca];
 }
+
+/** Reabrir relatório fechado é só do administrador (dez/2026). */
+export function podeReabrirRelatorio(perfil: { role: "admin" | "user" } | null): boolean {
+  return perfil?.role === "admin";
+}

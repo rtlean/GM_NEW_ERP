@@ -105,3 +105,14 @@ Arquivo: `supabase/migrations/20261120090000_properties_detalhes_design_imoveis.
 - Migração aditiva `20261202100000_minutas_arquivos.sql`: nova tabela `minutas_arquivos` (várias minutas por locatário, com arquivamento sem apagar) e cópia dos registros de `minutas_locatarios`.
 - `minutas_locatarios` permanece no banco, sem uso pelo sistema.
 - Para desfazer (só se ninguém tiver usado a aba): `drop table public.minutas_arquivos;`.
+
+## Fechamento do relatório (dez/2026)
+
+Tabela nova `relatorio_fechamentos` (migração aditiva `supabase/migrations/20261212120000_relatorio_fechamento.sql`). Ainda não aplicada em produção: só depois de aprovação do dono.
+
+- Uma linha por fechamento: `owner_id`, `competence` (`AAAA-MM`), `closed_at`/`closed_by`, `reopened_at`/`reopened_by`, `snapshot` (foto do relatório no momento do fechamento).
+- Índice único parcial: só um fechamento aberto (sem `reopened_at`) por locador e mês.
+- Reabrir não apaga: marca `reopened_at`. Histórico fica na tabela.
+- Fechar: qualquer usuário com a tela Relatório. Reabrir: só `admin`.
+- Com o mês fechado, o locador fica travado: não grava nem exclui lançamento, não gera cobrança nova e não recalcula cobrança. O relatório mostra a foto gravada; a conferência continua ao vivo.
+- Auditoria: `report.closed` e `report.reopened` em `audit_events`.

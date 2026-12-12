@@ -1493,6 +1493,45 @@ export type Database = {
           },
         ]
       }
+      relatorio_fechamentos: {
+        Row: {
+          closed_at: string
+          closed_by: number
+          company_id: number
+          competence: string
+          created_at: string
+          id: number
+          owner_id: number
+          reopened_at: string | null
+          reopened_by: number | null
+          snapshot: Json
+        }
+        Insert: {
+          closed_at?: string
+          closed_by: number
+          company_id?: number
+          competence: string
+          created_at?: string
+          id?: number
+          owner_id: number
+          reopened_at?: string | null
+          reopened_by?: number | null
+          snapshot: Json
+        }
+        Update: {
+          closed_at?: string
+          closed_by?: number
+          company_id?: number
+          competence?: string
+          created_at?: string
+          id?: number
+          owner_id?: number
+          reopened_at?: string | null
+          reopened_by?: number | null
+          snapshot?: Json
+        }
+        Relationships: []
+      }
       monthly_expense_items: {
         Row: {
           amount_cents: number

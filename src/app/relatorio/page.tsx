@@ -4,8 +4,8 @@ import { competenciaAtual } from "@/lib/contratos-aluguel-regras";
 import { competenciaValida, competenciaParaTexto } from "@/lib/lancamentos-regras";
 import { listarLocadoresDoRelatorio, montarRelatorio } from "@/lib/relatorio";
 import { perfilAtual } from "@/lib/acesso";
-import { alterarConferenciaAction } from "./actions";
-import { dataHoraTexto, podeMarcarConferencia } from "@/lib/relatorio-regras";
+import { alterarConferenciaAction, fecharRelatorioAction, reabrirRelatorioAction } from "./actions";
+import { dataHoraTexto, podeMarcarConferencia, podeReabrirRelatorio } from "@/lib/relatorio-regras";
 import { RelatorioFolha } from "@/components/relatorio/RelatorioFolha";
 import { BotaoImprimir } from "@/components/relatorio/BotaoImprimir";
 import { formatarReais } from "@/lib/dinheiro";
@@ -20,7 +20,9 @@ export default async function PaginaRelatorio({ searchParams }: { searchParams: 
   const locadores = await listarLocadoresDoRelatorio();
   const escolhido = Number(dono) || locadores[0]?.id;
   const relatorio = escolhido ? await montarRelatorio(escolhido, competencia) : null;
-  const podeConferir = podeMarcarConferencia(await perfilAtual());
+  const perfil = await perfilAtual();
+  const podeConferir = podeMarcarConferencia(perfil);
+  const podeReabrir = podeReabrirRelatorio(perfil);
   const conferencia = relatorio?.conferencia;
   const nomeArquivo = relatorio ? `Relatorio_${relatorio.locador.nome.replace(/[^\p{L}\p{N}]+/gu, "_")}_${competencia}` : "Relatorio";
 
@@ -56,6 +58,22 @@ export default async function PaginaRelatorio({ searchParams }: { searchParams: 
                   </button>
                 </>
               ) : null}
+            </form>
+          ) : null}
+          {relatorio && escolhido ? (
+            <form className="no-print flex items-center gap-2 text-[14px]">
+              <span className="font-semibold text-navy">
+                {relatorio.fechamento ? `Fechado em ${dataHoraTexto(relatorio.fechamento.fechadoEm)}` : "Aberto"}
+              </span>
+              <input type="hidden" name="ownerId" value={escolhido} />
+              <input type="hidden" name="competencia" value={competencia} />
+              {relatorio.fechamento ? (
+                podeReabrir ? (
+                  <button formAction={reabrirRelatorioAction} className="min-h-11 rounded-[10px] border border-[#A9B4C6] bg-white px-3 font-semibold text-navy">Reabrir mês</button>
+                ) : null
+              ) : (
+                <button formAction={fecharRelatorioAction} className="min-h-11 rounded-[10px] bg-navy px-3 font-semibold text-white">Fechar competência</button>
+              )}
             </form>
           ) : null}
           {relatorio ? (

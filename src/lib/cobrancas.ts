@@ -5,6 +5,7 @@ import { listarContratosAtivosNaCompetencia } from "./contratos";
 import { planejarCobrancas, type CobrancaPlanejada } from "./cobrancas-gerar-regras";
 import { calcularCobrancaComLancamentos, proximaCompetencia, type ResultadoCalculoCobranca } from "./cobrancas-saldo-regras";
 import { chaveOwnerImovel, gravarSaldoAutomatico, itensDeLocatariosNaCompetencia } from "./lancamentos";
+import { buscarFechamentoAberto, locadoresFechados } from "./fechamento-guarda";
 
 // Gerar cobranças do mês (US-4.1). Grava em monthly_entries (uma linha por contrato e competência).
 // Os lançamentos do locatário (débito soma, crédito abate) entram em charges_cents e pending_cents.
@@ -57,7 +58,9 @@ export async function gerarCobrancasDoMes({ competencia, usuarioId, contratoIds 
     comCobranca,
   );
   if (!resultado.ok) throw new Error(resultado.erro);
-  const { plano } = resultado;
+  // Locador com o mês fechado não ganha cobrança nova (dez/2026).
+  const fechados = await locadoresFechados(competencia);
+  const plano = { ...resultado.plano, criar: resultado.plano.criar.filter((c) => !fechados.has(c.ownerId)) };
 
   // Lançamentos do locatário do mês, uma vez só, e o valor final de cada cobrança nova.
   const itens = await itensDeLocatariosNaCompetencia(competencia);
@@ -187,6 +190,8 @@ export async function recalcularCobrancaDoImovel({
   if (!cobrancas || cobrancas.length === 0) return;
   if (cobrancas.length > 1) throw new Error("Há mais de uma cobrança deste imóvel no mês. Confira antes de lançar.");
 
+  // Mês fechado: a cobrança já foi para o locador e não muda.
+  if (await buscarFechamentoAberto(ownerId, competencia)) return;
   const cobranca = cobrancas[0];
   if (cobranca.status === "paid" || cobranca.status === "cancelled") return;
 
