@@ -6,6 +6,7 @@ import { imoveisPorIds, listarImoveisDoLocador } from "./imoveis";
 import { listarContratosAtivosNaCompetencia } from "./contratos";
 import { listarLancamentos } from "./lancamentos";
 import { listarRepasses } from "./repasses";
+import { buscarFechamentoAberto } from "./fechamento-guarda";
 import { listarLocadoresParaPainel } from "./locadores";
 import { buscarConferencia, type ConferenciaRelatorio } from "./relatorio-conferencia";
 import { TAXA_PADRAO_BPS } from "./repasses-regras";
@@ -58,6 +59,8 @@ export type RelatorioLocador = {
   desempenho: DesempenhoLocador;
   /** Conferência da competência (US-5.3). Sem registro: não conferido. */
   conferencia: ConferenciaRelatorio;
+  /** Fechado: data do fechamento. Aberto: null. Quando fechado, os números vêm da foto gravada. */
+  fechamento: { fechadoEm: string } | null;
 };
 
 /** Todos os locadores, para o relatório: quem não tem movimento aparece e mostra a folha zerada. */
@@ -172,7 +175,16 @@ async function calcularDesempenho(ownerId: number, competencia: string, taxaBps:
   };
 }
 
+/** Relatório do locador. Se o mês estiver fechado, devolve a foto gravada no fechamento (conferência sempre ao vivo). */
 export async function montarRelatorio(ownerId: number, competencia: string): Promise<RelatorioLocador | null> {
+  const fechado = await buscarFechamentoAberto(ownerId, competencia);
+  if (!fechado) return montarRelatorioAoVivo(ownerId, competencia);
+  const foto = fechado.snapshot as RelatorioLocador;
+  return { ...foto, fechamento: { fechadoEm: fechado.fechadoEm }, conferencia: await buscarConferencia(ownerId, competencia) };
+}
+
+/** Relatório calculado com os dados atuais. Usado para mostrar o mês aberto e para gravar o fechamento. */
+export async function montarRelatorioAoVivo(ownerId: number, competencia: string): Promise<RelatorioLocador | null> {
   const [locador, repasses] = await Promise.all([buscarLocadorParaEdicao(ownerId), listarRepasses(competencia)]);
   if (!locador) return null;
 
@@ -201,5 +213,6 @@ export async function montarRelatorio(ownerId: number, competencia: string): Pro
     repasseLiberadoEm: repasses.find((r) => r.ownerId === ownerId)?.liberadoEm ?? null,
     desempenho,
     conferencia: await buscarConferencia(ownerId, competencia),
+    fechamento: null,
   };
 }
