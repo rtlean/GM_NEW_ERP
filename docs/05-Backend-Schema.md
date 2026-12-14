@@ -116,3 +116,15 @@ Tabela nova `relatorio_fechamentos` (migração aditiva `supabase/migrations/202
 - Fechar: qualquer usuário com a tela Relatório. Reabrir: só `admin`.
 - Com o mês fechado, o locador fica travado: não grava nem exclui lançamento, não gera cobrança nova e não recalcula cobrança. O relatório mostra a foto gravada; a conferência continua ao vivo.
 - Auditoria: `report.closed` e `report.reopened` em `audit_events`.
+
+## Cobranças por locador: lançamento manual (dez/2026, sem migração)
+
+- Tela Cobranças: uma lista por locador, com os locatários dos contratos ativos dele. Cada locatário tem "Gerar cobrança" (só se não existir no mês) e "Editar vencimento, pagamento e status".
+- Edição grava em `monthly_entries`: `due_date` (vencimento, livre, qualquer dia), `paid_cents` (valor pago), `payment_date` (data do pagamento), `status` e `pending_cents`.
+- Total da cobrança = `rent_cents` + `charges_cents`. Pendência = total − pago, nunca negativa.
+- Marcar "Pago" preenche o valor com o total; se for reduzido, o status vira "Parcial" sozinho. "Atrasado" é manual.
+- Valor pago exige data de pagamento. Sem valor pago, não pode haver data.
+- Mês fechado para o locador (fechamento de competência): não altera nem gera cobrança.
+- Quem pode: administrador e operacional (tela `cobranca`).
+- Auditoria: `charge.updated` em `audit_events`.
+- Relatório mensal lê vencimento, status e data de pagamento desta tabela.

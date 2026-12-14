@@ -233,11 +233,14 @@ export function completarCobrancasComContratos<C extends { contratoId: number }>
   cobrancas: C[],
   contratos: ContratoDoRelatorio[],
   idsImoveisDoLocador: Set<number>,
-): (C | { contratoId: number; tenantId: number | null; propertyId: number | null; aluguelCentavos: number; pagoCentavos: number; pendenciaCentavos: number; multaCentavos: number; vencimento: null; dataPagamento: null; status: "open" })[] {
+): (C | { id: 0; chargesCents: 0; contratoId: number; tenantId: number | null; propertyId: number | null; aluguelCentavos: number; pagoCentavos: number; pendenciaCentavos: number; multaCentavos: number; vencimento: null; dataPagamento: null; status: "open" })[] {
   const comCobranca = new Set(cobrancas.map((c) => c.contratoId));
   const semCobranca = contratos
     .filter((c) => c.propertyId !== null && idsImoveisDoLocador.has(c.propertyId) && !comCobranca.has(c.id))
     .map((c) => ({
+      // Sem cobrança gerada: id 0 e encargos 0 (a tela de Cobranças não edita esta linha).
+      id: 0 as const,
+      chargesCents: 0 as const,
       contratoId: c.id,
       tenantId: c.tenantId,
       propertyId: c.propertyId,
