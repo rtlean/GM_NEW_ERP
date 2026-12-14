@@ -223,40 +223,72 @@ function IndicadoresDesempenho({ d }: { d: DesempenhoLocador }) {
 }
 
 function Desempenho({ d }: { d: DesempenhoLocador }) {
-  const maximo = Math.max(1, ...d.meses.flatMap((m) => [m.previsto ?? 0, m.recebido ?? 0]));
-  const alturaMax = 120;
-  const larguraBarra = 14;
-  const grupo = 80;
-  const largura = grupo * d.meses.length + 20;
+  const largura = 500;
+  const altura = 200;
+  const margemEsq = 52;
+  const margemSup = 26;
+  const margemInf = 26;
+  const larguraPlano = largura - margemEsq - 40;
+  const alturaPlano = altura - margemSup - margemInf;
+  const teto = Math.max(1, ...d.meses.flatMap((m) => [m.previsto ?? 0, m.recebido ?? 0]));
+  const yDe = (v: number) => margemSup + alturaPlano - (v / teto) * alturaPlano;
+  const xDe = (i: number) => margemEsq + (i * larguraPlano) / Math.max(1, d.meses.length - 1);
+  const pontos = (serie: (number | null)[]) =>
+    serie.flatMap((v, i) => (v == null ? [] : [`${xDe(i)},${yDe(v)}`])).join(" ");
+  const marcas = [0, 0.25, 0.5, 0.75, 1].map((f) => teto * f);
+
+  const total = d.imoveisTotal;
+  const vagos = total - d.imoveisOcupados;
+  const alturaBase = 130;
+  const baseY = 160;
+  const barra = (n: number) => (total > 0 ? (n / total) * alturaBase : 0);
+  const pct = (n: number) => (total > 0 ? `${((n / total) * 100).toFixed(1).replace(".", ",")}%` : "0,0%");
+
   return (
     <div className="desempenho">
       <div className="coluna-largura">
         <h3 className="faixa-cinza">Evolução da receita (6 meses)</h3>
-        <svg role="img" aria-label="Receita prevista e recebida nos seis meses até a competência" width={largura} height={160} className="grafico">
-          {d.meses.map((m, i) => {
-            const x = 10 + i * grupo;
-            const hP = m.previsto ? Math.round((m.previsto / maximo) * alturaMax) : 0;
-            const hR = m.recebido ? Math.round((m.recebido / maximo) * alturaMax) : 0;
-            return (
-              <g key={m.competencia}>
-                <rect x={x} y={alturaMax - hP + 10} width={larguraBarra} height={hP} fill="#DCE6F1" stroke="#8D99AE" />
-                <rect x={x + larguraBarra + 4} y={alturaMax - hR + 10} width={larguraBarra} height={hR} fill="#002356" />
-                <text x={x} y={alturaMax + 26} fontSize="9" fill="#475467">{competenciaTexto(m.competencia)}</text>
-                <text x={x} y={alturaMax - hP + 6} fontSize="8" fill="#475467">{m.previsto === null ? "sem dados" : dinheiro(m.previsto)}</text>
-              </g>
-            );
-          })}
+        <svg role="img" aria-label="Receita prevista e recebida nos seis meses até a competência" viewBox={`0 0 ${largura} ${altura}`} width={largura} height={altura} className="grafico">
+          {marcas.map((t) => (
+            <g key={t}>
+              <line x1={margemEsq} x2={largura - 10} y1={yDe(t)} y2={yDe(t)} stroke="#D0D5DD" />
+              <text x={margemEsq - 6} y={yDe(t) + 3} textAnchor="end" fontSize="9" fill="#475467">{`${Math.round(t / 100000)}K`}</text>
+            </g>
+          ))}
+          <line x1={margemEsq} x2={margemEsq} y1={margemSup} y2={margemSup + alturaPlano} stroke="#101828" />
+          <polyline points={pontos(d.meses.map((m) => m.previsto))} fill="none" stroke="#1D2939" strokeWidth={2.5} />
+          <polyline points={pontos(d.meses.map((m) => m.recebido))} fill="none" stroke="#002356" strokeWidth={2.5} />
+          {d.meses.map((m, i) => (
+            <g key={m.competencia}>
+              {m.previsto != null && <rect x={xDe(i) - 3} y={yDe(m.previsto) - 3} width={6} height={6} fill="#1D2939" />}
+              {m.recebido != null && <rect x={xDe(i) - 3} y={yDe(m.recebido) - 3} width={6} height={6} fill="#002356" />}
+              <text x={xDe(i)} y={altura - 8} textAnchor="middle" fontSize="9" fill="#475467">{competenciaTexto(m.competencia).replace(/\/20(\d\d)$/, "/$1")}</text>
+            </g>
+          ))}
+          <rect x={largura - 190} y={8} width={10} height={6} fill="#1D2939" />
+          <text x={largura - 175} y={14} fontSize="9" fill="#101828">PREVISTO</text>
+          <rect x={largura - 95} y={8} width={10} height={6} fill="#002356" />
+          <text x={largura - 80} y={14} fontSize="9" fill="#101828">RECEBIDO</text>
         </svg>
-        <p className="nota">Barra clara: previsto. Barra azul: recebido. Mês sem cobrança aparece como &quot;sem dados&quot;.</p>
+        <p className="nota">Linha cinza-escura: previsto. Linha azul: recebido. Mês sem cobrança não tem ponto.</p>
       </div>
 
       <div className="coluna-largura">
         <h3 className="faixa-cinza">Ocupação das locações</h3>
-        <div className="lista-campos">
-          <Campo rotulo="Imóveis ocupados" valor={String(d.imoveisOcupados)} />
-          <Campo rotulo="Imóveis vagos" valor={String(d.imoveisTotal - d.imoveisOcupados)} />
-          <Campo rotulo="Taxa de ocupação" valor={percentual(d.ocupacaoBps)} />
-        </div>
+        <svg role="img" aria-label={`Imóveis ocupados: ${d.imoveisOcupados}. Vagos: ${vagos}.`} viewBox="0 0 300 190" width={300} height={190} className="grafico">
+          <line x1={40} x2={260} y1={baseY} y2={baseY} stroke="#101828" />
+          {[
+            { x: 70, n: d.imoveisOcupados, cor: "#16A34A", rotulo: "Ocupados" },
+            { x: 170, n: vagos, cor: "#EA580C", rotulo: "Vagos" },
+          ].map((b) => (
+            <g key={b.rotulo}>
+              <rect x={b.x} y={baseY - barra(b.n)} width={70} height={barra(b.n)} fill={b.cor} />
+              <text x={b.x + 35} y={baseY - barra(b.n) - 6} textAnchor="middle" fontSize="12" fontWeight="bold" fill="#101828">{b.n}</text>
+              <text x={b.x + 35} y={baseY + 14} textAnchor="middle" fontSize="9" fill={b.cor}>{b.rotulo}</text>
+              <text x={b.x + 35} y={baseY + 26} textAnchor="middle" fontSize="9" fill="#475467">{pct(b.n)}</text>
+            </g>
+          ))}
+        </svg>
       </div>
     </div>
   );
@@ -359,7 +391,7 @@ const ESTILO_FOLHA = `
 .coluna-largura { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .bloco-desempenho { display: flex; flex-direction: column; gap: 6px; }
 .desempenho { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
-.grafico { width: 100%; height: 160px; }
+.grafico { width: 100%; height: auto; }
 @page { size: A4 landscape; margin: 0; }
 @media print { body * { visibility: hidden; } .area-impressao, .area-impressao * { visibility: visible; -webkit-print-color-adjust: exact; print-color-adjust: exact; } .area-impressao { position: absolute; left: 0; top: 0; width: 297mm; } .no-print { display: none !important; } }
 `;
