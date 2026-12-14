@@ -7,6 +7,7 @@ import { listarContratosAtivosNaCompetencia } from "./contratos";
 import { listarLancamentos } from "./lancamentos";
 import { listarRepasses } from "./repasses";
 import { buscarFechamentoAberto } from "./fechamento-guarda";
+import { buscarObservacoes } from "./observacoes";
 import { listarLocadoresParaPainel } from "./locadores";
 import { buscarConferencia, type ConferenciaRelatorio } from "./relatorio-conferencia";
 import { TAXA_PADRAO_BPS } from "./repasses-regras";
@@ -61,6 +62,8 @@ export type RelatorioLocador = {
   conferencia: ConferenciaRelatorio;
   /** Fechado: data do fechamento. Aberto: null. Quando fechado, os números vêm da foto gravada. */
   fechamento: { fechadoEm: string } | null;
+  /** Observações manuais do mês (vazio quando não há). Fica na foto ao fechar. */
+  observacoes: string;
 };
 
 /** Todos os locadores, para o relatório: quem não tem movimento aparece e mostra a folha zerada. */
@@ -180,7 +183,7 @@ export async function montarRelatorio(ownerId: number, competencia: string): Pro
   const fechado = await buscarFechamentoAberto(ownerId, competencia);
   if (!fechado) return montarRelatorioAoVivo(ownerId, competencia);
   const foto = fechado.snapshot as RelatorioLocador;
-  return { ...foto, fechamento: { fechadoEm: fechado.fechadoEm }, conferencia: await buscarConferencia(ownerId, competencia) };
+  return { ...foto, observacoes: foto.observacoes ?? "", fechamento: { fechadoEm: fechado.fechadoEm }, conferencia: await buscarConferencia(ownerId, competencia) };
 }
 
 /** Relatório calculado com os dados atuais. Usado para mostrar o mês aberto e para gravar o fechamento. */
@@ -191,6 +194,7 @@ export async function montarRelatorioAoVivo(ownerId: number, competencia: string
   const taxaBps = locador.admin_fee_percent_basis_points ?? TAXA_PADRAO_BPS;
   const mes = await calcularMes(ownerId, competencia, taxaBps);
   const desempenho = await calcularDesempenho(ownerId, competencia, taxaBps, mes);
+  const observacoes = await buscarObservacoes(ownerId, competencia);
 
   return {
     locador: {
@@ -214,5 +218,6 @@ export async function montarRelatorioAoVivo(ownerId: number, competencia: string
     desempenho,
     conferencia: await buscarConferencia(ownerId, competencia),
     fechamento: null,
+    observacoes,
   };
 }

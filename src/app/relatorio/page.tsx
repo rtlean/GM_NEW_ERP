@@ -4,7 +4,7 @@ import { competenciaAtual } from "@/lib/contratos-aluguel-regras";
 import { competenciaValida, competenciaParaTexto } from "@/lib/lancamentos-regras";
 import { listarLocadoresDoRelatorio, montarRelatorio } from "@/lib/relatorio";
 import { perfilAtual } from "@/lib/acesso";
-import { alterarConferenciaAction, fecharRelatorioAction, reabrirRelatorioAction } from "./actions";
+import { alterarConferenciaAction, fecharRelatorioAction, reabrirRelatorioAction, salvarObservacoesAction } from "./actions";
 import { dataHoraTexto, podeMarcarConferencia, podeReabrirRelatorio } from "@/lib/relatorio-regras";
 import { RelatorioFolha } from "@/components/relatorio/RelatorioFolha";
 import { BotaoImprimir } from "@/components/relatorio/BotaoImprimir";
@@ -83,6 +83,20 @@ export default async function PaginaRelatorio({ searchParams }: { searchParams: 
           ) : null}
         </div>
       </header>
+
+      {relatorio && escolhido ? (
+        <form action={salvarObservacoesAction} className="no-print flex flex-col gap-2 rounded-2xl bg-white p-4">
+          <label htmlFor="observacoes" className="font-semibold text-navy">Observações do mês (aparecem no PDF)</label>
+          <textarea id="observacoes" name="texto" defaultValue={relatorio.observacoes} maxLength={2000} rows={4} readOnly={!!relatorio.fechamento} className="rounded-[10px] border border-[#A9B4C6] p-2 text-[14px]" />
+          <input type="hidden" name="ownerId" value={escolhido} />
+          <input type="hidden" name="competencia" value={competencia} />
+          {relatorio.fechamento ? (
+            <p className="text-[13px] text-muted">Mês fechado: as observações ficam travadas. Só o administrador pode reabrir.</p>
+          ) : (
+            <button className="min-h-11 self-start rounded-[10px] bg-navy px-3 font-semibold text-white">Salvar observações</button>
+          )}
+        </form>
+      ) : null}
 
       <div className="flex flex-wrap items-start gap-4">
         <nav aria-label="Locadores" className="no-print flex max-h-[1000px] min-w-[240px] flex-1 flex-col gap-1.5 overflow-y-auto">
