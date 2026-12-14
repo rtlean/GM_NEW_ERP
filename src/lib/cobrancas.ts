@@ -5,7 +5,8 @@ import { listarContratosAtivosNaCompetencia } from "./contratos";
 import { planejarCobrancas, type CobrancaPlanejada } from "./cobrancas-gerar-regras";
 import { calcularCobrancaComLancamentos, proximaCompetencia, type ResultadoCalculoCobranca } from "./cobrancas-saldo-regras";
 import { chaveOwnerImovel, gravarSaldoAutomatico, itensDeLocatariosNaCompetencia } from "./lancamentos";
-import { buscarFechamentoAberto, locadoresFechados } from "./fechamento-guarda";
+import { buscarFechamentoAberto, exigirRelatorioAberto, locadoresFechados } from "./fechamento-guarda";
+import { calcularPagamento, type StatusEscolhido } from "./cobrancas-pagamento-regras";
 
 // Gerar cobranças do mês (US-4.1). Grava em monthly_entries (uma linha por contrato e competência).
 // Os lançamentos do locatário (débito soma, crédito abate) entram em charges_cents e pending_cents.
@@ -284,7 +285,9 @@ export async function inquilinosEmAtrasoAte(competencia: string): Promise<Set<nu
 
 /** Cobranças de um locador na competência, para o Relatório mensal (US-5.1). Só leitura. */
 export type CobrancaDoLocador = {
+  id: number;
   contratoId: number;
+  chargesCents: number;
   tenantId: number | null;
   propertyId: number | null;
   aluguelCentavos: number;
@@ -299,14 +302,16 @@ export type CobrancaDoLocador = {
 export async function cobrancasDoLocadorNaCompetencia(ownerId: number, competencia: string): Promise<CobrancaDoLocador[]> {
   const { data, error } = await obterClienteServidor()
     .from("monthly_entries")
-    .select("contract_id, tenant_id, property_id, rent_cents, paid_cents, pending_cents, fine_cents, due_date, payment_date, status")
+    .select("id, contract_id, tenant_id, property_id, rent_cents, charges_cents, paid_cents, pending_cents, fine_cents, due_date, payment_date, status")
     .eq("company_id", EMPRESA_ID)
     .eq("competence", competencia)
     .eq("owner_id", ownerId)
     .order("contract_id", { ascending: true });
   if (error) throw new Error("Não foi possível carregar as cobranças do locador.");
   return (data ?? []).map((c) => ({
+    id: c.id,
     contratoId: c.contract_id as number,
+    chargesCents: c.charges_cents,
     tenantId: c.tenant_id,
     propertyId: c.property_id,
     aluguelCentavos: c.rent_cents,
@@ -317,4 +322,70 @@ export async function cobrancasDoLocadorNaCompetencia(ownerId: number, competenc
     dataPagamento: c.payment_date,
     status: c.status,
   }));
+}
+
+/** Lança o vencimento, a data de pagamento, o valor pago e o status de uma cobrança (dez/2026). Não cria nem apaga cobrança. */
+export async function atualizarCobranca({
+  id,
+  vencimento,
+  dataPagamento,
+  pagoCentavos,
+  statusEscolhido,
+  usuarioId,
+}: {
+  id: number;
+  vencimento: string;
+  dataPagamento: string | null;
+  pagoCentavos: number;
+  statusEscolhido: StatusEscolhido;
+  usuarioId: number;
+}): Promise<{ status: string; pendingCents: number }> {
+  const db = obterClienteServidor();
+  const { data: atual, error } = await db
+    .from("monthly_entries")
+    .select("id, owner_id, competence, rent_cents, charges_cents, status")
+    .eq("company_id", EMPRESA_ID)
+    .eq("id", id)
+    .maybeSingle();
+  if (error) throw new Error("Não foi possível carregar a cobrança.");
+  if (!atual) throw new Error("Cobrança não encontrada.");
+  if (atual.status === "cancelled") throw new Error("Cobrança cancelada não pode ser alterada.");
+  await exigirRelatorioAberto(atual.owner_id as number, atual.competence);
+
+  const resultado = calcularPagamento({
+    aluguelCentavos: atual.rent_cents,
+    chargesCents: atual.charges_cents,
+    pagoCentavos,
+    statusEscolhido,
+    vencimento,
+    dataPagamento,
+  });
+  if (!resultado.ok) throw new Error(resultado.erro);
+
+  const { error: erroGravar } = await db
+    .from("monthly_entries")
+    .update({
+      due_date: resultado.vencimento,
+      paid_cents: resultado.pagoCentavos,
+      pending_cents: resultado.pendingCents,
+      payment_date: resultado.dataPagamento,
+      status: resultado.status,
+    })
+    .eq("id", id);
+  if (erroGravar) throw new Error("Não foi possível salvar a cobrança. Tente de novo.");
+
+  const evento = {
+    company_id: EMPRESA_ID,
+    user_id: usuarioId,
+    entity: "charge",
+    entity_id: id,
+    action: "charge.updated",
+    metadata: JSON.stringify({ competencia: atual.competence, pagoCentavos, status: resultado.status, vencimento, dataPagamento }),
+  };
+  const primeira = await db.from("audit_events").insert(evento);
+  if (primeira.error) {
+    const segunda = await db.from("audit_events").insert(evento);
+    if (segunda.error) throw new Error("A cobrança foi salva, mas não foi possível registrar na auditoria. Avise o dono do projeto.");
+  }
+  return { status: resultado.status, pendingCents: resultado.pendingCents };
 }

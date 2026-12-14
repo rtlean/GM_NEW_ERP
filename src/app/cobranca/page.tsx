@@ -2,6 +2,15 @@ import { exigirAcesso } from "@/lib/acesso";
 import { competenciaAtual } from "@/lib/contratos-aluguel-regras";
 import { competenciaParaTexto, competenciaValida } from "@/lib/lancamentos-regras";
 import { FormularioGerar } from "@/components/cobranca/FormularioGerar";
+import { BotaoGerarCobranca } from "@/components/cobranca/BotaoGerarCobranca";
+import { FormularioCobranca } from "@/components/cobranca/FormularioCobranca";
+import { cobrancasDoLocadorNaCompetencia } from "@/lib/cobrancas";
+import { listarContratosAtivosNaCompetencia } from "@/lib/contratos";
+import { listarImoveisParaSelecao } from "@/lib/imoveis";
+import { listarLocadoresParaPainel } from "@/lib/locadores";
+import { listarContatosDeLocatarios } from "@/lib/locatarios";
+import { rotuloStatus } from "@/lib/relatorio-regras";
+import { formatarReais } from "@/lib/dinheiro";
 
 // Tela Cobranças (US-4.1): gerar o aluguel do mês. A tela de atrasos (US-4.3) vem depois.
 export const dynamic = "force-dynamic";
@@ -10,6 +19,12 @@ export default async function PaginaCobranca({ searchParams }: { searchParams: P
   await exigirAcesso("cobranca");
   const { comp } = await searchParams;
   const competencia = comp && competenciaValida(comp) ? comp : competenciaAtual();
+  const [locadores, imoveis, contratos] = await Promise.all([listarLocadoresParaPainel(), listarImoveisParaSelecao(), listarContratosAtivosNaCompetencia(competencia)]);
+  const cobrancasPorLocador = await Promise.all(locadores.map((l) => cobrancasDoLocadorNaCompetencia(l.id, competencia)));
+  const imovelPorId = new Map(imoveis.map((i) => [i.id, i]));
+  const contratosComLocador = contratos.filter((c) => c.tenantId !== null && c.propertyId !== null);
+  const idsLocatarios = [...new Set([...contratosComLocador.map((c) => c.tenantId as number), ...cobrancasPorLocador.flat().map((c) => c.tenantId ?? 0)])];
+  const nomes = await listarContatosDeLocatarios(idsLocatarios.filter((id) => id > 0));
 
   return (
     <div className="flex flex-col gap-5">
@@ -35,6 +50,65 @@ export default async function PaginaCobranca({ searchParams }: { searchParams: P
         </p>
         <FormularioGerar key={competencia} competencia={competencia} />
       </section>
+
+      <div className="flex flex-col gap-4">
+        {locadores.map((locador, i) => {
+          const cobrancas = cobrancasPorLocador[i];
+          const cobrancaDoContrato = new Map(cobrancas.map((c) => [c.contratoId, c]));
+          const contratosDoLocador = contratosComLocador.filter((c) => imovelPorId.get(c.propertyId as number)?.ownerId === locador.id);
+          const linhas = [
+            ...cobrancas.map((c) => ({ contratoId: c.contratoId, tenantId: c.tenantId, propertyId: c.propertyId, cobranca: c })),
+            ...contratosDoLocador
+              .filter((c) => !cobrancaDoContrato.has(c.id))
+              .map((c) => ({ contratoId: c.id, tenantId: c.tenantId, propertyId: c.propertyId, cobranca: null })),
+          ];
+          return (
+            <details key={locador.id} open className="rounded-2xl border border-[#E8ECF3] bg-white p-4 shadow-[0_8px_24px_rgba(0,35,86,.06)]">
+              <summary className="cursor-pointer text-[18px] font-bold text-navy">
+                {locador.nome} <span className="text-[14px] font-normal text-muted">· {linhas.length} locatário(s)</span>
+              </summary>
+              {linhas.length === 0 ? <p className="mt-3 text-muted">Nenhum contrato ativo neste locador.</p> : null}
+              <ul className="mt-3 flex flex-col gap-3">
+                {linhas.map((l) => {
+                  const imovel = l.propertyId !== null ? imovelPorId.get(l.propertyId) : undefined;
+                  const nome = l.tenantId !== null ? nomes.get(l.tenantId)?.nome ?? `Locatário ${l.tenantId}` : "—";
+                  return (
+                    <li key={l.contratoId} className="rounded-xl border border-[#E8ECF3] p-3">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                          <div className="font-semibold text-navy">{nome}</div>
+                          <div className="text-[13px] text-muted">
+                            {imovel ? `${imovel.codigo ?? ""}${imovel.tipo ? ` · ${imovel.tipo}` : ""}` : "—"}
+                            {l.cobranca ? ` · Vencimento ${l.cobranca.vencimento ? l.cobranca.vencimento.split("-").reverse().join("/") : "—"} · ${rotuloStatus(l.cobranca.status)} · Pago ${formatarReais(l.cobranca.pagoCentavos)} · Pendente ${formatarReais(l.cobranca.pendenciaCentavos)}` : " · Sem cobrança neste mês"}
+                          </div>
+                        </div>
+                        {l.cobranca ? null : <BotaoGerarCobranca contratoId={l.contratoId} ownerId={locador.id} competencia={competencia} />}
+                      </div>
+                      {l.cobranca ? (
+                        <details className="mt-2">
+                          <summary className="cursor-pointer text-[14px] font-semibold text-navy">Editar vencimento, pagamento e status</summary>
+                          <div className="mt-2">
+                            <FormularioCobranca
+                              cobranca={{
+                                id: l.cobranca.id,
+                                vencimento: l.cobranca.vencimento,
+                                dataPagamento: l.cobranca.dataPagamento,
+                                pagoCentavos: l.cobranca.pagoCentavos,
+                                totalCentavos: l.cobranca.aluguelCentavos + l.cobranca.chargesCents,
+                                status: l.cobranca.status,
+                              }}
+                            />
+                          </div>
+                        </details>
+                      ) : null}
+                    </li>
+                  );
+                })}
+              </ul>
+            </details>
+          );
+        })}
+      </div>
     </div>
   );
 }
