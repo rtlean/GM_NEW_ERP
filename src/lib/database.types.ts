@@ -2386,6 +2386,51 @@ export type Database = {
           },
         ]
       }
+      relatorio_observacoes: {
+        Row: {
+          company_id: number
+          competence: string
+          id: number
+          owner_id: number
+          texto: string
+          updated_at: string
+          updated_by: number | null
+        }
+        Insert: {
+          company_id?: number
+          competence: string
+          id?: number
+          owner_id: number
+          texto?: string
+          updated_at?: string
+          updated_by?: number | null
+        }
+        Update: {
+          company_id?: number
+          competence?: string
+          id?: number
+          owner_id?: number
+          texto?: string
+          updated_at?: string
+          updated_by?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "relatorio_observacoes_owner_id_fkey"
+            columns: ["owner_id"]
+            isOneToOne: false
+            referencedRelation: "owners"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "relatorio_observacoes_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       relatorio_conferencias: {
         Row: {
           company_id: number

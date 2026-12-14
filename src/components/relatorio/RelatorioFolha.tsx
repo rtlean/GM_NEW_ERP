@@ -123,6 +123,8 @@ export function RelatorioFolha({ r }: { r: RelatorioLocador }) {
             </div>
             <h3 className="faixa-cinza">INDICADORES DE DESEMPENHO</h3>
             <IndicadoresDesempenho d={r.desempenho} />
+            <h3 className="faixa-cinza">OBSERVAÇÕES</h3>
+            <div className="caixa-observacoes">{r.observacoes}</div>
           </div>
         </div>
         <RodapeFolha />
@@ -392,6 +394,7 @@ const ESTILO_FOLHA = `
 .bloco-desempenho { display: flex; flex-direction: column; gap: 6px; }
 .desempenho { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
 .grafico { width: 100%; height: auto; }
+.caixa-observacoes { border: 1px solid #A9B4C6; min-height: 110px; padding: 6px 8px; font-size: 11px; white-space: pre-wrap; margin-top: 6px; }
 @page { size: A4 landscape; margin: 0; }
 @media print { body * { visibility: hidden; } .area-impressao, .area-impressao * { visibility: visible; -webkit-print-color-adjust: exact; print-color-adjust: exact; } .area-impressao { position: absolute; left: 0; top: 0; width: 297mm; } .no-print { display: none !important; } }
 `;

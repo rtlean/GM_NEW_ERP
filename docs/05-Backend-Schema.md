@@ -128,3 +128,12 @@ Tabela nova `relatorio_fechamentos` (migração aditiva `supabase/migrations/202
 - Quem pode: administrador e operacional (tela `cobranca`).
 - Auditoria: `charge.updated` em `audit_events`.
 - Relatório mensal lê vencimento, status e data de pagamento desta tabela.
+
+## Observações do relatório mensal (dez/2026)
+
+Migração aditiva `20261214200000_relatorio_observacoes.sql`: cria `relatorio_observacoes` (uma linha por locador e competência, com `texto`, `updated_at` e `updated_by`). Índice único em `(company_id, owner_id, competence)`. RLS ligado, sem política (só o servidor acessa).
+
+- Salvar troca o texto (upsert) e grava auditoria `report.notes_saved` (sem o texto, só a quantidade de caracteres).
+- Mês fechado recusa a alteração (`exigirRelatorioAberto`). O texto entra na foto do fechamento, então o relatório fechado sai com o texto que existia ao fechar.
+- Limite de 2.000 caracteres; vazio apaga a observação.
+- Aparece no PDF no bloco OBSERVAÇÕES, na página do Resumo Final, lado direito.
