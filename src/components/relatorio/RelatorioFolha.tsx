@@ -19,51 +19,64 @@ export function RelatorioFolha({ r }: { r: RelatorioLocador }) {
     <div className="area-impressao">
       <style>{ESTILO_FOLHA}</style>
 
-      <section className="pagina">
-        <Cabecalho r={r} comFaixa mesExtenso={mesExtenso(r.competencia)} />
-        <Tabela
-          titulo="Locatários"
-          larguras={["3%", "15%", "11%", "6%", "6%", "5%", "5%", "5%", "5%", "5%", "6.5%", "5%", "6%", "6%", "6%", "6%"]}
-          colunas={["Nº", "Locatário", "Imóvel", "R$ locação", "Vencimento", "Status", "Seguro imóvel", "Seguro fiança", "Taxa de pintura", "R$ pendência", "Data pagamento", "Total taxas", "Pago aluguel", "R$ total", "Total", "R$ boleto"]}
-          linhas={r.linhas.map((l) => [
-            l.numero, <LocatarioCelula key="loc" nome={l.locatario} documento={l.locatarioDocumento} />, l.imovel, dinheiro(l.aluguelCentavos), data(l.vencimento), rotuloStatus(l.status),
-            dinheiro(l.seguroImovelCentavos), dinheiro(l.seguroFiancaCentavos), dinheiro(l.pinturaCentavos), dinheiro(l.pendenciaCentavos),
-            data(l.dataPagamento), dinheiro(l.taxaCentavos), dinheiro(l.pagoAluguelCentavos), dinheiro(l.valorTotalCentavos), dinheiro(l.totalCentavos), dinheiro(l.boletoCentavos),
-          ])}
-          rodape={[["", "TOTAL", "", dinheiro(r.resumo.totalPrevisto), "", "", dinheiro(0), dinheiro(0), dinheiro(totalPintura), dinheiro(r.resumo.totalPendente), "", dinheiro(r.resumo.totalTaxas), dinheiro(totalPagoAluguel), dinheiro(r.resumo.totalRecebido), dinheiro(totalValorTotal), dinheiro(r.resumo.totalBoleto)]]}
-        />
-        <div className="campos-linha">
-          <Campo rotulo="TOTAL" valor={dinheiro(r.resumo.totalRecebido)} />
-          <Campo rotulo="VALOR PENDENTE DO MÊS" valor={dinheiro(r.resumo.totalPendente)} />
-          <Campo rotulo="VALOR LÍQUIDO RECEBIDO" valor={dinheiro(r.resumo.totalRecebido)} />
-          <Campo rotulo="R$ BOLETO" valor={dinheiro(r.resumo.totalBoleto)} />
-        </div>
-        <div className="bloco-desempenho">
-          <h3 className="faixa-cinza">DESEMPENHO DAS LOCAÇÕES DO LOCADOR</h3>
-          <Desempenho d={r.desempenho} />
-        </div>
-        <RodapeFolha />
-      </section>
+      {paginasDeLocatarios(r.linhas).map((grupo, i, todos) => {
+        const ultima = i === todos.length - 1;
+        return (
+          <section className="pagina" key={i}>
+            <Cabecalho r={r} comFaixa mesExtenso={mesExtenso(r.competencia)} />
+            <Tabela
+              titulo="Locatários"
+              larguras={["3%", "15%", "11%", "6%", "6%", "5%", "5%", "5%", "5%", "5%", "6.5%", "5%", "6%", "6%", "6%", "6%"]}
+              colunas={["Nº", "Locatário", "Imóvel", "R$ locação", "Vencimento", "Status", "Seguro imóvel", "Seguro fiança", "Taxa de pintura", "R$ pendência", "Data pagamento", "Total taxas", "Pago aluguel", "R$ total", "Total", "R$ boleto"]}
+              linhas={grupo.map((l) => [
+                l.numero, <LocatarioCelula key="loc" nome={l.locatario} documento={l.locatarioDocumento} />, l.imovel, dinheiro(l.aluguelCentavos), data(l.vencimento), rotuloStatus(l.status),
+                dinheiro(l.seguroImovelCentavos), dinheiro(l.seguroFiancaCentavos), dinheiro(l.pinturaCentavos), dinheiro(l.pendenciaCentavos),
+                data(l.dataPagamento), dinheiro(l.taxaCentavos), dinheiro(l.pagoAluguelCentavos), dinheiro(l.valorTotalCentavos), dinheiro(l.totalCentavos), dinheiro(l.boletoCentavos),
+              ])}
+              rodape={ultima ? [["", "TOTAL", "", dinheiro(r.resumo.totalPrevisto), "", "", dinheiro(0), dinheiro(0), dinheiro(totalPintura), dinheiro(r.resumo.totalPendente), "", dinheiro(r.resumo.totalTaxas), dinheiro(totalPagoAluguel), dinheiro(r.resumo.totalRecebido), dinheiro(totalValorTotal), dinheiro(r.resumo.totalBoleto)]] : undefined}
+            />
+            {ultima ? (
+              <div className="campos-linha">
+                <Campo rotulo="TOTAL" valor={dinheiro(r.resumo.totalRecebido)} />
+                <Campo rotulo="VALOR PENDENTE DO MÊS" valor={dinheiro(r.resumo.totalPendente)} />
+                <Campo rotulo="VALOR LÍQUIDO RECEBIDO" valor={dinheiro(r.resumo.totalRecebido)} />
+                <Campo rotulo="R$ BOLETO" valor={dinheiro(r.resumo.totalBoleto)} />
+              </div>
+            ) : null}
+            <RodapeFolha />
+          </section>
+        );
+      })}
 
-      <section className="pagina">
-        <Cabecalho r={r} comFaixa mesExtenso={mesExtenso(r.competencia)} />
-        <Tabela
-          titulo="Relação de rateio de água, luz, taxa de limpeza"
-          larguras={["5%", "25%", "12%", "12%", "12%", "12%", "10%", "12%", "10%"]}
-          colunas={["Nº", "Inquilino", "Aluguel", "Água", "Luz", "Taxa de limpeza", "Outras", "Valor pago", "Total"]}
-          linhas={r.rateio.map((x) => [x.numero, <LocatarioCelula key="inq" nome={x.inquilino} documento={x.inquilinoDocumento} />, dinheiro(x.aluguelCentavos), dinheiro(x.aguaCentavos), dinheiro(x.luzCentavos), dinheiro(x.limpezaCentavos), dinheiro(x.outrasCentavos), dinheiro(x.valorPagoCentavos), dinheiro(x.totalCentavos)])}
-          rodape={[["TOTAL", "", dinheiro(r.rateio.reduce((s, x) => s + x.aluguelCentavos, 0)), dinheiro(somaRateio("aguaCentavos")), dinheiro(somaRateio("luzCentavos")), dinheiro(somaRateio("limpezaCentavos")), dinheiro(somaRateio("outrasCentavos")), dinheiro(r.rateio.reduce((s, x) => s + x.valorPagoCentavos, 0)), dinheiro(r.rateio.reduce((s, x) => s + x.totalCentavos, 0))]]}
-        />
-        <p className="nota">O rateio é cobrado do inquilino à parte do aluguel fixo e entra como arrecadado quando o lançamento do mês está pago.</p>
-        <Tabela
-          titulo="Pendências detalhadas"
-          larguras={["20%", "18%", "11%", "11%", "10%", "11%", "9%", "10%"]}
-          colunas={["Inquilino", "Imóvel", "R$ locação", "Vencimento", "Status", "Data pagamento", "Valor pago", "Valor pendente"]}
-          linhas={r.pendencias.map((l: LinhaLocatario) => [<LocatarioCelula key="loc" nome={l.locatario} documento={l.locatarioDocumento} />, l.imovel, dinheiro(l.aluguelCentavos), data(l.vencimento), rotuloStatus(l.status), data(l.dataPagamento), dinheiro(l.valorTotalCentavos), dinheiro(l.pendenciaCentavos)])}
-          vazio="Nenhuma pendência neste mês."
-        />
-        <RodapeFolha />
-      </section>
+      {paginasDeRateio(r.rateio, r.pendencias).map((grupo, i, todos) => {
+        const ultimaDoRateio = i === ultimaPaginaComRateio(todos);
+        const ultimaGeral = i === todos.length - 1;
+        return (
+          <section className="pagina" key={`rateio-${i}`}>
+            <Cabecalho r={r} comFaixa mesExtenso={mesExtenso(r.competencia)} />
+            {grupo.rateio.length > 0 || i === 0 ? (
+              <Tabela
+                titulo="Relação de rateio de água, luz, taxa de limpeza"
+                larguras={["5%", "25%", "12%", "12%", "12%", "12%", "10%", "12%", "10%"]}
+                colunas={["Nº", "Inquilino", "Aluguel", "Água", "Luz", "Taxa de limpeza", "Outras", "Valor pago", "Total"]}
+                linhas={grupo.rateio.map((x) => [x.numero, <LocatarioCelula key="inq" nome={x.inquilino} documento={x.inquilinoDocumento} />, dinheiro(x.aluguelCentavos), dinheiro(x.aguaCentavos), dinheiro(x.luzCentavos), dinheiro(x.limpezaCentavos), dinheiro(x.outrasCentavos), dinheiro(x.valorPagoCentavos), dinheiro(x.totalCentavos)])}
+                rodape={ultimaDoRateio ? [["TOTAL", "", dinheiro(r.rateio.reduce((s, x) => s + x.aluguelCentavos, 0)), dinheiro(somaRateio("aguaCentavos")), dinheiro(somaRateio("luzCentavos")), dinheiro(somaRateio("limpezaCentavos")), dinheiro(somaRateio("outrasCentavos")), dinheiro(r.rateio.reduce((s, x) => s + x.valorPagoCentavos, 0)), dinheiro(r.rateio.reduce((s, x) => s + x.totalCentavos, 0))]] : undefined}
+              />
+            ) : null}
+            {ultimaDoRateio ? <p className="nota">O rateio é cobrado do inquilino à parte do aluguel fixo e entra como arrecadado quando o lançamento do mês está pago.</p> : null}
+            {grupo.pendencias.length > 0 || (ultimaGeral && r.pendencias.length === 0) ? (
+              <Tabela
+                titulo="Pendências detalhadas"
+                larguras={["20%", "18%", "11%", "11%", "10%", "11%", "9%", "10%"]}
+                colunas={["Inquilino", "Imóvel", "R$ locação", "Vencimento", "Status", "Data pagamento", "Valor pago", "Valor pendente"]}
+                linhas={grupo.pendencias.map((l: LinhaLocatario) => [<LocatarioCelula key="loc" nome={l.locatario} documento={l.locatarioDocumento} />, l.imovel, dinheiro(l.aluguelCentavos), data(l.vencimento), rotuloStatus(l.status), data(l.dataPagamento), dinheiro(l.valorTotalCentavos), dinheiro(l.pendenciaCentavos)])}
+                vazio="Nenhuma pendência neste mês."
+              />
+            ) : null}
+            <RodapeFolha />
+          </section>
+        );
+      })}
 
       <section className="pagina">
         <Cabecalho r={r} comFaixa mesExtenso={mesExtenso(r.competencia)} />
@@ -114,8 +127,47 @@ export function RelatorioFolha({ r }: { r: RelatorioLocador }) {
         </div>
         <RodapeFolha />
       </section>
+      <section className="pagina">
+        <Cabecalho r={r} comFaixa mesExtenso={mesExtenso(r.competencia)} />
+        <div className="bloco-desempenho">
+          <h3 className="faixa-cinza">DESEMPENHO DAS LOCAÇÕES DO LOCADOR</h3>
+          <Desempenho d={r.desempenho} />
+        </div>
+        <RodapeFolha />
+      </section>
     </div>
   );
+}
+
+/**
+ * Rateio e pendências por página, com no máximo 10 linhas por tabela. Sem pendência, a mensagem fica na última página do rateio.
+ * Com pendência, cada bloco de 10 pendências ganha a sua página.
+ */
+function paginasDeRateio(rateio: LinhaRateio[], pendencias: LinhaLocatario[]): { rateio: LinhaRateio[]; pendencias: LinhaLocatario[] }[] {
+  const paginas: { rateio: LinhaRateio[]; pendencias: LinhaLocatario[] }[] = [];
+  for (const grupo of paginasDeLocatarios(rateio)) paginas.push({ rateio: grupo, pendencias: [] });
+  for (const grupo of paginasDeLocatarios(pendencias)) {
+    if (pendencias.length === 0) break;
+    paginas.push({ rateio: [], pendencias: grupo });
+  }
+  return paginas;
+}
+
+function ultimaPaginaComRateio(paginas: { rateio: LinhaRateio[] }[]): number {
+  let indice = 0;
+  paginas.forEach((p, i) => {
+    if (p.rateio.length > 0) indice = i;
+  });
+  return indice;
+}
+
+/** Locatários por página: 10 linhas. Mais que isso quebra em outra página, para a folha não estourar. */
+const LINHAS_POR_PAGINA = 10;
+function paginasDeLocatarios<T>(linhas: T[]): T[][] {
+  if (linhas.length === 0) return [[]];
+  const grupos: T[][] = [];
+  for (let i = 0; i < linhas.length; i += LINHAS_POR_PAGINA) grupos.push(linhas.slice(i, i + LINHAS_POR_PAGINA));
+  return grupos;
 }
 
 /** Nome do locatário com o CPF ou CNPJ logo abaixo. */
@@ -271,7 +323,7 @@ function Campo({ rotulo, valor }: { rotulo: string; valor: string }) {
 
 const ESTILO_FOLHA = `
 .area-impressao { display: flex; flex-direction: column; background: #fff; }
-.pagina { width: 1123px; min-height: 794px; box-sizing: border-box; padding: 22px 26px; background: #fff; color: #101828;
+.pagina { position: relative; width: 1123px; min-height: 794px; box-sizing: border-box; padding: 22px 26px 64px; background: #fff; color: #101828;
   font-family: Arial, Helvetica, sans-serif; font-size: 10px; line-height: 1.3; display: flex; flex-direction: column; gap: 8px;
   page-break-after: always; break-after: page; }
 .pagina:last-child { page-break-after: auto; break-after: auto; }
@@ -301,7 +353,7 @@ const ESTILO_FOLHA = `
 .campo strong { font-variant-numeric: tabular-nums; }
 .lista-campos { display: flex; flex-direction: column; }
 .nota { margin: 0; color: #4F5B72; font-size: 9px; }
-.rodape-folha { margin-top: auto; padding-top: 6px; border-top: 1px solid #C9A227; text-align: center; color: #1A365D; font-size: 8px; line-height: 1.4; }
+.rodape-folha { position: absolute; left: 26px; right: 26px; bottom: 18px; margin-top: 0; padding-top: 6px; border-top: 1px solid #C9A227; text-align: center; color: #1A365D; font-size: 8px; line-height: 1.4; }
 .rodape-folha strong { font-size: 9px; }
 .duas-colunas { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; align-items: start; }
 .coluna-largura { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
