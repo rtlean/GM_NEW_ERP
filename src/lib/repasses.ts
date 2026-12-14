@@ -2,9 +2,8 @@ import "server-only";
 import { obterClienteServidor } from "./supabase/server";
 import { listarLocadoresParaPainel } from "./locadores";
 import { buscarLocadorParaEdicao } from "./locadores-cadastro";
-import { recebidoPorLocador } from "./cobrancas";
-import { despesasCobraDoLocadorPorLocador } from "./lancamentos";
-import { calcularRepasse, podeLiberar } from "./repasses-regras";
+import { montarRelatorioAoVivo } from "./relatorio";
+import { calcularRepasse, podeLiberar, TAXA_PADRAO_BPS } from "./repasses-regras";
 
 // Repasse manual ao locador (US-4.8). Grava em owner_repasses. Não envia Pix nem TED.
 // Nunca apaga nem altera linha antiga. Um repasse por locador e competência.
@@ -25,30 +24,24 @@ export type LinhaRepasse = {
   liberadoCentavos: number | null;
 };
 
-/** Repasses da competência: um por locador com movimento (recebido, despesa ou repasse já feito). */
+/** Repasses da competência: um por locador com movimento (recebido, despesa ou repasse já feito). Usa a mesma conta do relatório. */
 export async function listarRepasses(competencia: string): Promise<LinhaRepasse[]> {
-  const [locadores, recebido, despesas, liberados] = await Promise.all([
-    listarLocadoresParaPainel(),
-    recebidoPorLocador(competencia),
-    despesasCobraDoLocadorPorLocador(competencia),
-    repassesFeitos(competencia),
-  ]);
-
+  const [locadores, liberados] = await Promise.all([listarLocadoresParaPainel(), repassesFeitos(competencia)]);
+  const relatorios = await Promise.all(locadores.map((l) => montarRelatorioAoVivo(l.id, competencia)));
   return locadores
-    .map((l) => {
-      const rec = recebido.get(l.id) ?? { totalCentavos: 0, aluguelCentavos: 0 };
-      const desp = despesas.get(l.id) ?? 0;
-      const conta = calcularRepasse({ recebidoCentavos: rec.totalCentavos, aluguelPagoCentavos: rec.aluguelCentavos, taxaBps: l.taxaBps, despesasCentavos: desp });
+    .map((l, i) => {
+      const rel = relatorios[i];
+      const resumo = rel?.resumo;
       const feito = liberados.get(l.id);
       return {
         ownerId: l.id,
         nome: l.nome,
-        recebidoCentavos: rec.totalCentavos,
-        aluguelPagoCentavos: rec.aluguelCentavos,
-        taxaCentavos: conta.taxaCentavos,
-        taxaBps: conta.taxaBps,
-        despesasCentavos: desp,
-        repasseCentavos: conta.repasseCentavos,
+        recebidoCentavos: resumo?.totalArrecadado ?? 0,
+        aluguelPagoCentavos: resumo?.totalPagoAluguel ?? 0,
+        taxaCentavos: resumo?.totalTaxas ?? 0,
+        taxaBps: rel?.taxaBps ?? TAXA_PADRAO_BPS,
+        despesasCentavos: resumo?.totalDespesasDoLocador ?? 0,
+        repasseCentavos: resumo?.totalAPagar ?? 0,
         liberadoEm: feito?.data ?? null,
         liberadoCentavos: feito?.valor ?? null,
       };

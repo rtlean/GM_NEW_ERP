@@ -68,7 +68,7 @@ describe("resumoRelatorio", () => {
       montarLinhaLocatario(cobranca({ aluguelCentavos: 200000, pagoCentavos: 200000 }), 1, 1000, []),
       montarLinhaLocatario(cobranca({ contratoId: 2, aluguelCentavos: 100000, pagoCentavos: 0, pendenciaCentavos: 100000, status: "open", dataPagamento: null }), 2, 1000, []),
     ];
-    const r = resumoRelatorio(linhas, 5000, 1000);
+    const r = resumoRelatorio(linhas, [], 5000, 1000);
     expect(r.totalPrevisto).toBe(300000);
     expect(r.totalRecebido).toBe(200000);
     expect(r.totalPendente).toBe(100000);
@@ -79,7 +79,15 @@ describe("resumoRelatorio", () => {
   });
   it("taxa 0% mantém o repasse igual ao recebido menos despesas", () => {
     const linhas = [montarLinhaLocatario(cobranca({ pagoCentavos: 2980800, aluguelCentavos: 2980800 }), 1, 0, [])];
-    expect(resumoRelatorio(linhas, 0, 0).totalAPagar).toBe(2980800);
+    expect(resumoRelatorio(linhas, [], 0, 0).totalAPagar).toBe(2980800);
+  });
+  it("repasse parte do total arrecadado: inclui pintura, água, luz e limpeza; taxa só sobre o aluguel", () => {
+    const linha = { ...montarLinhaLocatario(cobranca({ aluguelCentavos: 200000, pagoCentavos: 200000 }), 1, 1000, []), pinturaCentavos: 23333 };
+    const rateio = [{ numero: 1, inquilino: "x", inquilinoDocumento: null, aluguelCentavos: 0, aguaCentavos: 1000, luzCentavos: 2000, limpezaCentavos: 500, outrasCentavos: 0, valorPagoCentavos: 0, totalCentavos: 0 }];
+    const r = resumoRelatorio([linha], rateio, 0, 1000);
+    expect(r.totalArrecadado).toBe(226833);
+    expect(r.totalTaxas).toBe(20000);
+    expect(r.totalAPagar).toBe(206833);
   });
 });
 
