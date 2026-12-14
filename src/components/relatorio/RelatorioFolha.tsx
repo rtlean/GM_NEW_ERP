@@ -98,7 +98,7 @@ export function RelatorioFolha({ r }: { r: RelatorioLocador }) {
               <Campo rotulo="Total arrecadado taxa de limpeza / condomínio" valor={dinheiro(somaRateio("limpezaCentavos"))} />
               <Campo rotulo="Acréscimos (multas) da competência" valor={dinheiro(multas)} />
               <Campo rotulo="Total de locação, água, luz, taxa de limpeza" valor={dinheiro(r.rateio.reduce((s, x) => s + x.aluguelCentavos, 0) + somaRateio("aguaCentavos") + somaRateio("luzCentavos") + somaRateio("limpezaCentavos"))} />
-              <Campo rotulo="TOTAL GERAL ARRECADADO NO MÊS" valor={dinheiro(totalPagoAluguel + totalPintura + somaRateio("aguaCentavos") + somaRateio("luzCentavos") + somaRateio("limpezaCentavos") + multas)} />
+              <Campo rotulo="TOTAL GERAL ARRECADADO NO MÊS" valor={dinheiro(r.resumo.totalArrecadado)} />
             </div>
             <h3 className="faixa-cinza">CONTA PARA REPASSE</h3>
             <div className="lista-campos">

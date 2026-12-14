@@ -5,7 +5,7 @@ import { listarContatosDeLocatarios } from "./locatarios";
 import { imoveisPorIds, listarImoveisDoLocador } from "./imoveis";
 import { listarContratosAtivosNaCompetencia } from "./contratos";
 import { listarLancamentos } from "./lancamentos";
-import { listarRepasses } from "./repasses";
+import { obterClienteServidor } from "./supabase/server";
 import { buscarFechamentoAberto } from "./fechamento-guarda";
 import { buscarObservacoes } from "./observacoes";
 import { listarLocadoresParaPainel } from "./locadores";
@@ -133,7 +133,7 @@ async function calcularMes(ownerId: number, competencia: string, taxaBps: number
     rateio,
     despesasDoLocador,
     totalDespesasDoLocador,
-    resumo: resumoRelatorio(linhas, totalDespesasDoLocador, taxaBps),
+    resumo: resumoRelatorio(linhas, rateio, totalDespesasDoLocador, taxaBps),
     cobrancas,
     tenantIds,
   };
@@ -186,9 +186,24 @@ export async function montarRelatorio(ownerId: number, competencia: string): Pro
   return { ...foto, observacoes: foto.observacoes ?? "", fechamento: { fechadoEm: fechado.fechadoEm }, conferencia: await buscarConferencia(ownerId, competencia) };
 }
 
+/** Data do repasse já liberado na competência, ou null. */
+async function buscarRepasseLiberado(ownerId: number, competencia: string): Promise<string | null> {
+  const { data, error } = await obterClienteServidor()
+    .from("owner_repasses")
+    .select("repass_date")
+    .eq("company_id", 1)
+    .eq("owner_id", ownerId)
+    .eq("competence", competencia)
+    .order("repass_date", { ascending: true })
+    .limit(1)
+    .maybeSingle();
+  if (error) throw new Error("Não foi possível carregar os repasses.");
+  return data?.repass_date ?? null;
+}
+
 /** Relatório calculado com os dados atuais. Usado para mostrar o mês aberto e para gravar o fechamento. */
 export async function montarRelatorioAoVivo(ownerId: number, competencia: string): Promise<RelatorioLocador | null> {
-  const [locador, repasses] = await Promise.all([buscarLocadorParaEdicao(ownerId), listarRepasses(competencia)]);
+  const [locador, liberado] = await Promise.all([buscarLocadorParaEdicao(ownerId), buscarRepasseLiberado(ownerId, competencia)]);
   if (!locador) return null;
 
   const taxaBps = locador.admin_fee_percent_basis_points ?? TAXA_PADRAO_BPS;
@@ -214,7 +229,7 @@ export async function montarRelatorioAoVivo(ownerId: number, competencia: string
     despesasDoLocador: mes.despesasDoLocador,
     resumo: mes.resumo,
     taxaBps,
-    repasseLiberadoEm: repasses.find((r) => r.ownerId === ownerId)?.liberadoEm ?? null,
+    repasseLiberadoEm: liberado,
     desempenho,
     conferencia: await buscarConferencia(ownerId, competencia),
     fechamento: null,
