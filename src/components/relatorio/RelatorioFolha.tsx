@@ -323,7 +323,7 @@ function Campo({ rotulo, valor }: { rotulo: string; valor: string }) {
 
 const ESTILO_FOLHA = `
 .area-impressao { display: flex; flex-direction: column; background: #fff; }
-.pagina { position: relative; width: 1123px; min-height: 794px; box-sizing: border-box; padding: 22px 26px 64px; background: #fff; color: #101828;
+.pagina { position: relative; width: 1123px; min-height: 794px; box-sizing: border-box; padding: 22px 26px 88px; background: #fff; color: #101828;
   font-family: Arial, Helvetica, sans-serif; font-size: 10px; line-height: 1.3; display: flex; flex-direction: column; gap: 8px;
   page-break-after: always; break-after: page; }
 .pagina:last-child { page-break-after: auto; break-after: auto; }
@@ -353,7 +353,7 @@ const ESTILO_FOLHA = `
 .campo strong { font-variant-numeric: tabular-nums; }
 .lista-campos { display: flex; flex-direction: column; }
 .nota { margin: 0; color: #4F5B72; font-size: 9px; }
-.rodape-folha { position: absolute; left: 26px; right: 26px; bottom: 18px; margin-top: 0; padding-top: 6px; border-top: 1px solid #C9A227; text-align: center; color: #1A365D; font-size: 8px; line-height: 1.4; }
+.rodape-folha { position: absolute; left: 26px; right: 26px; bottom: 32px; margin-top: 0; padding-top: 6px; border-top: 1px solid #C9A227; text-align: center; color: #1A365D; font-size: 8px; line-height: 1.4; }
 .rodape-folha strong { font-size: 9px; }
 .duas-colunas { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; align-items: start; }
 .coluna-largura { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
