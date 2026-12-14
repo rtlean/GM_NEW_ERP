@@ -323,7 +323,7 @@ function Campo({ rotulo, valor }: { rotulo: string; valor: string }) {
 
 const ESTILO_FOLHA = `
 .area-impressao { display: flex; flex-direction: column; background: #fff; }
-.pagina { position: relative; width: 1123px; min-height: 794px; box-sizing: border-box; padding: 22px 26px 88px; background: #fff; color: #101828;
+.pagina { position: relative; width: 1123px; height: 186mm; overflow: hidden; box-sizing: border-box; padding: 22px 26px 88px; background: #fff; color: #101828;
   font-family: Arial, Helvetica, sans-serif; font-size: 10px; line-height: 1.3; display: flex; flex-direction: column; gap: 8px;
   page-break-after: always; break-after: page; }
 .pagina:last-child { page-break-after: auto; break-after: auto; }
