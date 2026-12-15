@@ -6,6 +6,7 @@ import { formatarTelefone } from "@/lib/locadores";
 import { buscarLocatario, listarLocatarios, listarNomesDeLocatarios, type FiltroLocatarios } from "@/lib/locatarios";
 import { FormularioLocatario } from "@/components/locatarios/FormularioLocatario";
 import { BotaoExcluirLocatario } from "@/components/locatarios/BotaoExcluirLocatario";
+import { BotaoExcluirDefinitivo } from "@/components/exclusao/BotaoExcluirDefinitivo";
 import { excluirLocatarioAction } from "./actions";
 
 // Tela de Locatários no layout do design: painel de cadastro acima, lista à esquerda, detalhe à direita.
@@ -161,6 +162,9 @@ export default async function PaginaLocatarios({
                     <BotaoExcluirLocatario acao={excluirLocatarioAction} tenantId={dados.id} />
                   </div>
                 ) : null}
+                <div className="mt-3">
+                  <BotaoExcluirDefinitivo tabela="tenants" id={dados.id} rotulo="Excluir locatário de vez" pergunta="Excluir este locatário de vez?" />
+                </div>
               </div>
               <div className="text-right">
                 <p className="text-[#4F5B72]">Aluguéis por mês</p>

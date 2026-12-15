@@ -8,6 +8,7 @@ import { listarImoveisDoLocador } from "@/lib/imoveis";
 import { locatarioAtivoPorImovel } from "@/lib/contratos";
 import { listarLocadores } from "@/lib/locadores";
 import { FormularioLocador } from "@/components/locadores/FormularioLocador";
+import { BotaoExcluirDefinitivo } from "@/components/exclusao/BotaoExcluirDefinitivo";
 
 // Tela de Locadores no layout do design: painel de cadastro acima, lista à esquerda, detalhe à direita.
 
@@ -112,6 +113,7 @@ export default async function PaginaLocadores({
                 <Link href="/contratos" className="flex min-h-11 items-center px-2 font-semibold text-[#002356] underline">
                   Novo contrato
                 </Link>
+                <BotaoExcluirDefinitivo tabela="owners" id={dados.id} rotulo="Excluir locador" pergunta="Excluir este locador?" />
               </div>
             </div>
 

@@ -3,6 +3,7 @@ import { camposFaltando, paraEntrada, percentualDoCadastro, type CampoProgresso,
 import { listarImoveis, buscarImovel } from "@/lib/imoveis-cadastro";
 import { listarOpcoesDeLocador } from "@/lib/locadores-cadastro";
 import { FormularioImovel } from "@/components/imoveis/FormularioImovel";
+import { BotaoExcluirDefinitivo } from "@/components/exclusao/BotaoExcluirDefinitivo";
 import Link from "next/link";
 
 // Tela de Imóveis no layout do design: lista à esquerda, cadastro à direita (mesma tela).
@@ -59,6 +60,7 @@ export default async function ImoveisPage({
     const vazio: Record<CampoProgresso, boolean> = { nome: false, cep: false, endereco: false, bairro: false, matricula: false, inscricaoIptu: false, banheiros: false, aluguel: false, iptu: false, locador: false };
     const faltam = camposFaltando(selecionado ? preenchidosDe(selecionado) : vazio);
     painel = (
+      <>
       <FormularioImovel
         key={selecionado ? `imovel-${selecionado.id}` : "novo"}
         id={selecionado?.id}
@@ -69,6 +71,12 @@ export default async function ImoveisPage({
         salvo={salvo === "1"}
         codigoSalvo={salvo === "1" && selecionado ? selecionado.code : undefined}
       />
+      {selecionado ? (
+        <div className="mt-4">
+          <BotaoExcluirDefinitivo tabela="properties" id={selecionado.id} rotulo="Excluir imóvel" pergunta="Excluir este imóvel?" />
+        </div>
+      ) : null}
+      </>
     );
   } else {
     painel = <p className="rounded-2xl border border-[#E8ECF3] bg-white p-6 text-[#4F5B72]">Escolha um imóvel na lista ou clique em “Novo imóvel”.</p>;
