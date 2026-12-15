@@ -3,6 +3,9 @@
 
 export type Vinculo = { tabela: string; coluna: string };
 
+/** Tabelas sem a coluna company_id. O filtro de empresa é pulado nelas; a ligação passa pela cobrança (monthly_entry_id). */
+export const SEM_EMPRESA = new Set(["descontos_acrescimos_aplicacoes"]);
+
 export const DESTINO_EXCLUSAO: Record<string, string> = {
   owners: "/locadores",
   tenants: "/locatarios",

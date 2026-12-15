@@ -1,7 +1,10 @@
 import "server-only";
 import { obterClienteServidor } from "./supabase/server";
 import { buscarFechamentoAberto } from "./fechamento-guarda";
-import { VINCULOS, mensagemBloqueio } from "./exclusao-regras";
+import { SEM_EMPRESA, VINCULOS, mensagemBloqueio } from "./exclusao-regras";
+
+// Filtra pela empresa, exceto nas tabelas que não têm essa coluna.
+const daEmpresa = (q: any, tabela: string) => (SEM_EMPRESA.has(tabela) ? q : q.eq("company_id", EMPRESA_ID)); // eslint-disable-line @typescript-eslint/no-explicit-any
 
 const EMPRESA_ID = 1;
 type Linha = Record<string, unknown>;
@@ -21,7 +24,7 @@ export async function excluirDefinitivo(tabela: string, id: number, usuarioId: n
 
   const pendencias: { tabela: string; quantidade: number }[] = [];
   for (const v of vinculos) {
-    const { count, error } = await db.from(v.tabela).select("id", { count: "exact", head: true }).eq("company_id", EMPRESA_ID).eq(v.coluna, id);
+    const { count, error } = await daEmpresa(db.from(v.tabela).select("id", { count: "exact", head: true }), v.tabela).eq(v.coluna, id);
     if (error) return { erro: "Não foi possível verificar os vínculos. Nada foi apagado." };
     pendencias.push({ tabela: v.tabela, quantidade: count ?? 0 });
   }
@@ -43,14 +46,14 @@ export async function excluirDefinitivo(tabela: string, id: number, usuarioId: n
 
 async function lerEm(db: Db, tabela: string, coluna: string, valores: unknown[]): Promise<Linha[]> {
   if (valores.length === 0) return [];
-  const { data, error } = await db.from(tabela).select("*").eq("company_id", EMPRESA_ID).in(coluna, valores);
+  const { data, error } = await daEmpresa(db.from(tabela).select("*"), tabela).in(coluna, valores);
   if (error) throw new Error(`leitura de ${tabela}`);
   return (data ?? []) as Linha[];
 }
 
 async function apagarEm(db: Db, tabela: string, coluna: string, valores: unknown[]) {
   if (valores.length === 0) return;
-  const { error } = await db.from(tabela).delete().eq("company_id", EMPRESA_ID).in(coluna, valores);
+  const { error } = await daEmpresa(db.from(tabela).delete(), tabela).in(coluna, valores);
   if (error) throw new Error(`exclusão em ${tabela}`);
 }
 
@@ -92,6 +95,7 @@ async function excluirLocatarioEmCascata(id: number, usuarioId: number): Promise
       ...(await lerEm(db, "descontos_acrescimos", "contrato_id", idsContratos)),
     ];
     const descontosUnicos = [...new Map(descontos.map((d) => [d.id, d])).values()];
+    const dividas = await lerEm(db, "tenant_debts", "tenant_id", [id]);
     apagados = {
       tenants: [locatario as Linha],
       contracts: contratos,
@@ -101,7 +105,9 @@ async function excluirLocatarioEmCascata(id: number, usuarioId: number): Promise
       descontos_acrescimos_aplicacoes: await lerEm(db, "descontos_acrescimos_aplicacoes", "monthly_entry_id", idsCobrancas),
       contract_rent_changes: await lerEm(db, "contract_rent_changes", "contract_id", idsContratos),
       descontos_acrescimos: descontosUnicos,
-      tenant_debts: await lerEm(db, "tenant_debts", "tenant_id", [id]),
+      tenant_debts: dividas,
+      tenant_debt_payments: await lerEm(db, "tenant_debt_payments", "debt_id", dividas.map((d) => d.id)),
+      tenant_owners: await lerEm(db, "tenant_owners", "tenant_id", [id]),
       minutas_arquivos: await lerEm(db, "minutas_arquivos", "tenant_id", [id]),
       minutas_locatarios: await lerEm(db, "minutas_locatarios", "tenant_id", [id]),
     };
@@ -113,7 +119,9 @@ async function excluirLocatarioEmCascata(id: number, usuarioId: number): Promise
     await apagarEm(db, "monthly_entries", "id", idsCobrancas);
     await apagarEm(db, "contract_rent_changes", "contract_id", idsContratos);
     await apagarEm(db, "descontos_acrescimos", "id", descontosUnicos.map((d) => d.id));
-    await apagarEm(db, "tenant_debts", "tenant_id", [id]);
+    await apagarEm(db, "tenant_debt_payments", "debt_id", dividas.map((d) => d.id));
+    await apagarEm(db, "tenant_debts", "id", dividas.map((d) => d.id));
+    await apagarEm(db, "tenant_owners", "tenant_id", [id]);
     await apagarEm(db, "minutas_arquivos", "tenant_id", [id]);
     await apagarEm(db, "minutas_locatarios", "tenant_id", [id]);
     await apagarEm(db, "contracts", "id", idsContratos);
