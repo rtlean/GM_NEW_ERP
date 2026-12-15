@@ -146,4 +146,4 @@ Migração aditiva `20261214200000_relatorio_observacoes.sql`: cria `relatorio_o
 - Bloqueado: cobrança com valor pago, mês fechado, repasse liberado.
 - Grava `audit_events` (`action = record.deleted`) com os dados apagados.
 - Exclusão de **locatário** é em cascata: apaga contratos, cobranças, lançamentos do razão, descontos/acréscimos, dívidas e minutas dele. Bloqueada se houver cobrança paga ou mês fechado. Sem transação no cliente: se parar no meio, grava `record.delete_failed` com os dados e avisa.
-- Lançamentos continuam com cancelamento (não apagam) e repasses liberados não têm botão.
+- Lançamentos (`monthly_expense_items`) são excluídos de vez, só admin. Bloqueados se o mês estiver fechado ou houver repasse liberado no mês. Repasses liberados não têm botão.

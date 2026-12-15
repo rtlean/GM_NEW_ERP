@@ -1,6 +1,6 @@
 "use client";
 
-// Botão "Excluir" de uma despesa. Pede confirmação antes de enviar (a exclusão é lógica, não apaga a linha).
+// Botão "Excluir" de uma despesa. Pede confirmação antes de enviar. A exclusão é definitiva.
 export function BotaoExcluir({
   acao,
   ownerId,
@@ -16,7 +16,7 @@ export function BotaoExcluir({
     <form
       action={acao}
       onSubmit={(e) => {
-        if (!window.confirm("Excluir esta despesa? Ela deixa de aparecer na lista e nos totais.")) e.preventDefault();
+        if (!window.confirm("Excluir esta despesa de vez? Esta exclusão é definitiva e não tem como desfazer.")) e.preventDefault();
       }}
     >
       <input type="hidden" name="ownerId" value={ownerId} />

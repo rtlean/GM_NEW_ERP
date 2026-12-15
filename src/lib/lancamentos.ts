@@ -162,21 +162,20 @@ export async function gravarLancamento({
   return { id, imovelAnteriorId };
 }
 
-/** Exclui um lançamento (exclusão lógica: marca cancelled_at). Não apaga a linha. Devolve o imóvel dele. */
+/** Exclui de vez um lançamento. Não pode ser feito se já houver repasse liberado no mês. Grava auditoria com os dados apagados. Devolve o imóvel dele. */
 export async function excluirLancamento(ownerId: number, competencia: string, lancamentoId: number, usuarioId: number): Promise<{ imovelId: number | null }> {
   const db = obterClienteServidor();
-  const { data, error } = await db
-    .from("monthly_expense_items")
-    .update({ cancelled_at: new Date().toISOString() })
-    .eq("company_id", EMPRESA_ID)
-    .eq("owner_id", ownerId)
-    .eq("competence", competencia)
-    .eq("id", lancamentoId)
-    .is("cancelled_at", null)
-    .select("id, property_id")
-    .maybeSingle();
+  const filtro = (q: any) => q.eq("company_id", EMPRESA_ID).eq("owner_id", ownerId).eq("competence", competencia).eq("id", lancamentoId); // eslint-disable-line @typescript-eslint/no-explicit-any
+  const { data: linha, error: erroLeitura } = await filtro(db.from("monthly_expense_items").select("*")).maybeSingle();
+  if (erroLeitura) throw new Error("Não foi possível carregar o lançamento. Tente de novo.");
+  if (!linha) throw new Error("Lançamento não encontrado.");
+
+  const { count, error: erroRepasse } = await db.from("owner_repasses").select("id", { count: "exact", head: true }).eq("company_id", EMPRESA_ID).eq("owner_id", ownerId).eq("competence", competencia);
+  if (erroRepasse) throw new Error("Não foi possível verificar os repasses. Nada foi apagado.");
+  if ((count ?? 0) > 0) throw new Error("Já há repasse liberado neste mês. O lançamento não pode ser excluído.");
+
+  const { error } = await filtro(db.from("monthly_expense_items").delete());
   if (error) throw new Error("Não foi possível excluir o lançamento. Tente de novo.");
-  if (!data) throw new Error("Lançamento não encontrado ou já excluído.");
 
   const evento = {
     company_id: EMPRESA_ID,
@@ -184,7 +183,7 @@ export async function excluirLancamento(ownerId: number, competencia: string, la
     entity: "expense",
     entity_id: lancamentoId,
     action: "expense.deleted",
-    metadata: JSON.stringify({ ownerId, competencia }),
+    metadata: JSON.stringify({ ownerId, competencia, dados: linha }),
   };
   const primeira = await db.from("audit_events").insert(evento);
   if (primeira.error) {
@@ -193,7 +192,7 @@ export async function excluirLancamento(ownerId: number, competencia: string, la
       throw new Error(`O lançamento foi excluído (registro ${lancamentoId}), mas não foi possível registrar na auditoria. Avise o dono do projeto.`);
     }
   }
-  return { imovelId: data.property_id };
+  return { imovelId: linha.property_id as number | null };
 }
 
 /** Débitos e créditos cobrados do locatário, por locador e imóvel, na competência. Créditos sem sinal (valor positivo). Só leitura. */
