@@ -40,7 +40,12 @@ Login/usuários, Locadores, Locatários, Imóveis, Contratos, Lançamentos, Rela
 - Chaves, senhas ou tokens no código/Git. Use `.env.local` (ignorado) e as variáveis do servidor.
 - `SUPABASE_SECRET_KEY` (service role) em componente com `"use client"` ou em variável `NEXT_PUBLIC_*`.
 - Gravar ou alterar estrutura no banco de produção sem aprovação do dono do projeto.
-- Apagar registros de negócio (use status).
+- Apagar registros de negócio fora da tela de exclusão. A exclusão segue estas regras (decisão do dono, 15/12/2026):
+  - Pede confirmação com o nome do registro e avisa que não há desfazer.
+  - Só exclui quando não há vínculo ativo (imóvel, contrato, cobrança, lançamento). Se houver, mostra o que impede e não apaga.
+  - Repasse liberado e mês fechado nunca são excluídos.
+  - Grava evento de auditoria com os dados apagados.
+  - Fora disso, use status (encerrar, cancelar).
 - Adicionar dependência sem dizer para que serve.
 
 ## Regras de negócio
