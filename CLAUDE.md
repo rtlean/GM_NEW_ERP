@@ -44,6 +44,7 @@ Login/usuários, Locadores, Locatários, Imóveis, Contratos, Lançamentos, Rela
   - Pede confirmação com o nome do registro e avisa que não há desfazer.
   - Só exclui quando não há vínculo ativo (imóvel, contrato, cobrança, lançamento). Se houver, mostra o que impede e não apaga.
   - Repasse liberado e mês fechado nunca são excluídos.
+  - Exceção (decisão do dono, 15/12/2026): excluir um **locatário** apaga em cascata tudo que é dele (contratos, cobranças, lançamentos, descontos, dívidas e minutas). Continua bloqueado se houver cobrança paga ou mês fechado.
   - Grava evento de auditoria com os dados apagados.
   - Fora disso, use status (encerrar, cancelar).
 - Adicionar dependência sem dizer para que serve.
