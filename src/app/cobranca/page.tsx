@@ -5,6 +5,7 @@ import { competenciaParaTexto, competenciaValida } from "@/lib/lancamentos-regra
 import { FormularioGerar } from "@/components/cobranca/FormularioGerar";
 import { BotaoGerarCobranca } from "@/components/cobranca/BotaoGerarCobranca";
 import { FormularioCobranca } from "@/components/cobranca/FormularioCobranca";
+import { BotaoExcluirDefinitivo } from "@/components/exclusao/BotaoExcluirDefinitivo";
 import { cobrancasDoLocadorNaCompetencia } from "@/lib/cobrancas";
 import { listarContratosAtivosNaCompetencia } from "@/lib/contratos";
 import { listarImoveisParaSelecao } from "@/lib/imoveis";
@@ -99,6 +100,9 @@ export default async function PaginaCobranca({ searchParams }: { searchParams: P
                                 status: l.cobranca.status,
                               }}
                             />
+                            <div className="mt-3">
+                              <BotaoExcluirDefinitivo tabela="monthly_entries" id={l.cobranca.id} rotulo="Excluir cobrança" pergunta="Excluir esta cobrança?" />
+                            </div>
                           </div>
                         </details>
                       ) : null}

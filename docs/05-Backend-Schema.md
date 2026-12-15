@@ -137,3 +137,12 @@ Migração aditiva `20261214200000_relatorio_observacoes.sql`: cria `relatorio_o
 - Mês fechado recusa a alteração (`exigirRelatorioAberto`). O texto entra na foto do fechamento, então o relatório fechado sai com o texto que existia ao fechar.
 - Limite de 2.000 caracteres; vazio apaga a observação.
 - Aparece no PDF no bloco OBSERVAÇÕES, na página do Resumo Final, lado direito.
+
+## Exclusão definitiva (decisão do dono, 15/12/2026)
+
+- Botão "Excluir" em locadores, locatários, imóveis, contratos e cobranças. Só administrador (a ação recusa usuário operacional).
+- Pede confirmação e avisa que não há desfazer.
+- Só exclui se nenhum registro ligado existir (lista em `src/lib/exclusao-regras.ts`). Se existir, mostra o que impede e não apaga.
+- Bloqueado: cobrança com valor pago, mês fechado, repasse liberado.
+- Grava `audit_events` (`action = record.deleted`) com os dados apagados.
+- Lançamentos continuam com cancelamento (não apagam) e repasses liberados não têm botão.

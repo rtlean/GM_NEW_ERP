@@ -13,6 +13,7 @@ import { BotaoExcluirVinculo } from "@/components/contratos/BotaoExcluirVinculo"
 import { excluirVinculoAction } from "./actions";
 import { FormularioAnexo } from "@/components/contratos/FormularioAnexo";
 import { FormularioAluguel } from "@/components/contratos/FormularioAluguel";
+import { BotaoExcluirDefinitivo } from "@/components/exclusao/BotaoExcluirDefinitivo";
 
 // Detalhe do contrato com o bloco "Contrato assinado" (US-3.6).
 const SITUACAO: Record<string, string> = { active: "Ativo", ended: "Encerrado", draft: "Rascunho" };
@@ -171,6 +172,11 @@ export default async function PaginaContrato({
           <BotaoExcluirVinculo acao={excluirVinculoAction} contratoId={contrato.id} />
         </section>
       ) : null}
+      <section className="flex flex-col gap-4 rounded-2xl border border-line bg-white p-5">
+        <h2 className="text-[18px] font-bold text-navy">Excluir contrato de vez</h2>
+        <p className="text-[14px] text-muted">Só é possível se o contrato não tiver cobranças, lançamentos ou outros registros ligados a ele.</p>
+        <BotaoExcluirDefinitivo tabela="contracts" id={contrato.id} rotulo="Excluir contrato" pergunta="Excluir este contrato?" />
+      </section>
     </div>
   );
 }
