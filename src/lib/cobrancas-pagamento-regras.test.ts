@@ -20,11 +20,16 @@ describe("calcularPagamento", () => {
   });
 
   it("exige data quando há valor pago", () => {
-    expect(calcularPagamento({ ...base, pagoCentavos: 1000 })).toMatchObject({ ok: false });
+    expect(calcularPagamento({ ...base, statusEscolhido: "overdue", pagoCentavos: 1000 })).toMatchObject({ ok: false });
+  });
+
+  it("Em aberto não exige data: valor e data são zerados e a cobrança fica em aberto", () => {
+    const r = calcularPagamento({ ...base, pagoCentavos: 1000 });
+    expect(r).toMatchObject({ ok: true, status: "open", pagoCentavos: 0, dataPagamento: null, pendingCents: 105000 });
   });
 
   it("não aceita data de pagamento sem valor pago", () => {
-    expect(calcularPagamento({ ...base, pagoCentavos: 0, dataPagamento: "2026-12-14" })).toMatchObject({ ok: false });
+    expect(calcularPagamento({ ...base, statusEscolhido: "overdue", pagoCentavos: 0, dataPagamento: "2026-12-14" })).toMatchObject({ ok: false });
   });
 
   it("não aceita Pago sem valor", () => {
@@ -32,7 +37,7 @@ describe("calcularPagamento", () => {
   });
 
   it("não aceita pagamento acima do total", () => {
-    expect(calcularPagamento({ ...base, pagoCentavos: 105001, dataPagamento: "2026-12-14" })).toMatchObject({ ok: false });
+    expect(calcularPagamento({ ...base, statusEscolhido: "overdue", pagoCentavos: 105001, dataPagamento: "2026-12-14" })).toMatchObject({ ok: false });
   });
 
   it("aceita vencimento em qualquer dia válido e recusa data inexistente", () => {

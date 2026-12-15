@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { exigirAcesso } from "@/lib/acesso";
 import { competenciaAtual } from "@/lib/contratos-aluguel-regras";
 import { competenciaValida, competenciaParaTexto } from "@/lib/lancamentos-regras";
@@ -7,6 +6,7 @@ import { perfilAtual } from "@/lib/acesso";
 import { alterarConferenciaAction, fecharRelatorioAction, reabrirRelatorioAction, salvarObservacoesAction } from "./actions";
 import { dataHoraTexto, podeMarcarConferencia, podeReabrirRelatorio } from "@/lib/relatorio-regras";
 import { RelatorioFolha } from "@/components/relatorio/RelatorioFolha";
+import { ListaLocadoresRelatorio } from "@/components/relatorio/ListaLocadoresRelatorio";
 import { BotaoImprimir } from "@/components/relatorio/BotaoImprimir";
 import { formatarReais } from "@/lib/dinheiro";
 
@@ -99,17 +99,7 @@ export default async function PaginaRelatorio({ searchParams }: { searchParams: 
       ) : null}
 
       <div className="flex flex-wrap items-start gap-4">
-        <nav aria-label="Locadores" className="no-print flex max-h-[1000px] min-w-[240px] flex-1 flex-col gap-1.5 overflow-y-auto">
-          {locadores.length === 0 ? <p className="text-muted">Nenhum locador cadastrado.</p> : null}
-          {locadores.map((l) => {
-            const ativo = l.id === escolhido;
-            return (
-              <Link key={l.id} href={`/relatorio?comp=${competencia}&dono=${l.id}`} aria-current={ativo ? "page" : undefined} className={`min-h-12 rounded-xl border-2 bg-white px-3 py-2 text-[14px] font-semibold text-navy ${ativo ? "border-navy" : "border-[#E8ECF3]"}`}>
-                {l.nome}
-              </Link>
-            );
-          })}
-        </nav>
+        <ListaLocadoresRelatorio locadores={locadores.map((l) => ({ id: l.id, nome: l.nome }))} escolhido={escolhido} competencia={competencia} />
         <section aria-label="Prévia do PDF" className="min-w-0 flex-[999_1_640px] overflow-x-auto rounded-2xl bg-[#E8EDF6] p-4">
           {relatorio ? (
             <div id="area-pdf" className="mx-auto w-[1123px] max-w-full rounded-lg bg-white shadow-[0_8px_24px_rgba(0,35,86,.06)]">
