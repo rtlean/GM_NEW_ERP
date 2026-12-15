@@ -27,9 +27,12 @@ function dataValida(data: string): boolean {
   return teste.getUTCFullYear() === a && teste.getUTCMonth() === m - 1 && teste.getUTCDate() === d;
 }
 
-export function calcularPagamento(e: EntradaPagamento): ResultadoPagamento {
-  if (!dataValida(e.vencimento)) return { ok: false, erro: "Informe um vencimento válido." };
-  if (!Number.isInteger(e.pagoCentavos) || e.pagoCentavos < 0) return { ok: false, erro: "O valor pago não pode ser negativo." };
+export function calcularPagamento(entrada: EntradaPagamento): ResultadoPagamento {
+  if (!dataValida(entrada.vencimento)) return { ok: false, erro: "Informe um vencimento válido." };
+  if (!Number.isInteger(entrada.pagoCentavos) || entrada.pagoCentavos < 0) return { ok: false, erro: "O valor pago não pode ser negativo." };
+  // Em aberto = ainda não pago: valor e data não se aplicam, então são zerados sem erro (dez/2026).
+  const aberto = entrada.statusEscolhido === "open";
+  const e: EntradaPagamento = aberto ? { ...entrada, pagoCentavos: 0, dataPagamento: null } : entrada;
   if (e.dataPagamento !== null && !dataValida(e.dataPagamento)) return { ok: false, erro: "Informe uma data de pagamento válida." };
 
   const total = e.aluguelCentavos + e.chargesCents;

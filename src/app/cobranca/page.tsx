@@ -79,7 +79,7 @@ export default async function PaginaCobranca({ searchParams }: { searchParams: P
                           <div className="font-semibold text-navy">{nome}</div>
                           <div className="text-[13px] text-muted">
                             {imovel ? `${imovel.codigo ?? ""}${imovel.tipo ? ` · ${imovel.tipo}` : ""}` : "—"}
-                            {l.cobranca ? ` · Vencimento ${l.cobranca.vencimento ? l.cobranca.vencimento.split("-").reverse().join("/") : "—"} · ${rotuloStatus(l.cobranca.status)} · Pago ${formatarReais(l.cobranca.pagoCentavos)} · Pendente ${formatarReais(l.cobranca.pendenciaCentavos)}` : " · Sem cobrança neste mês"}
+                            {l.cobranca ? ` · Vencimento ${l.cobranca.vencimento ? l.cobranca.vencimento.slice(0, 10).split("-").reverse().join("/") : "—"} · ${rotuloStatus(l.cobranca.status)} · Pago ${formatarReais(l.cobranca.pagoCentavos)} · Pendente ${formatarReais(l.cobranca.pendenciaCentavos)}` : " · Sem cobrança neste mês"}
                           </div>
                         </div>
                         {l.cobranca ? null : <BotaoGerarCobranca contratoId={l.contratoId} ownerId={locador.id} competencia={competencia} />}
@@ -91,8 +91,8 @@ export default async function PaginaCobranca({ searchParams }: { searchParams: P
                             <FormularioCobranca
                               cobranca={{
                                 id: l.cobranca.id,
-                                vencimento: l.cobranca.vencimento,
-                                dataPagamento: l.cobranca.dataPagamento,
+                                vencimento: l.cobranca.vencimento?.slice(0, 10) ?? null,
+                                dataPagamento: l.cobranca.dataPagamento?.slice(0, 10) ?? null,
                                 pagoCentavos: l.cobranca.pagoCentavos,
                                 totalCentavos: l.cobranca.aluguelCentavos + l.cobranca.chargesCents,
                                 status: l.cobranca.status,

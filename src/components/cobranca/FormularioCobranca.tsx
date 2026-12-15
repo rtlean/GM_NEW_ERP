@@ -15,9 +15,17 @@ export function FormularioCobranca({ cobranca }: { cobranca: Cobranca }) {
   const statusInicial = cobranca.status === "paid" ? "paid" : cobranca.status === "overdue" ? "overdue" : "open";
   const [status, setStatus] = useState(statusInicial);
   const [pago, setPago] = useState(centavosParaTexto(cobranca.pagoCentavos));
+  const [dataPagamento, setDataPagamento] = useState(cobranca.dataPagamento ?? "");
+  const emAberto = status === "open";
 
   function escolherStatus(valor: string) {
     setStatus(valor);
+    // Em aberto: valor e data não se aplicam (campos desabilitados e zerados).
+    if (valor === "open") {
+      setPago("0,00");
+      setDataPagamento("");
+      return;
+    }
     if (valor === "paid" && cobranca.pagoCentavos === 0 && pago.trim() === "0,00") setPago(centavosParaTexto(cobranca.totalCentavos));
   }
 
@@ -38,11 +46,11 @@ export function FormularioCobranca({ cobranca }: { cobranca: Cobranca }) {
       </label>
       <label className="flex flex-col gap-1 text-[13px] font-semibold">
         Valor pago (R$)
-        <input name="pago" inputMode="decimal" value={pago} onChange={(e) => setPago(e.target.value)} className="min-h-11 rounded-[10px] border border-[#A9B4C6] bg-white px-2 tabular-nums" />
+        <input name="pago" inputMode="decimal" value={pago} disabled={emAberto} onChange={(e) => setPago(e.target.value)} className="min-h-11 rounded-[10px] border border-[#A9B4C6] bg-white px-2 tabular-nums disabled:bg-[#EEF1F6] disabled:text-muted" />
       </label>
       <label className="flex flex-col gap-1 text-[13px] font-semibold">
         Data do pagamento
-        <input type="date" name="dataPagamento" defaultValue={cobranca.dataPagamento ?? ""} className="min-h-11 rounded-[10px] border border-[#A9B4C6] bg-white px-2" />
+        <input type="date" name="dataPagamento" value={dataPagamento} disabled={emAberto} onChange={(e) => setDataPagamento(e.target.value)} className="min-h-11 rounded-[10px] border border-[#A9B4C6] bg-white px-2 disabled:bg-[#EEF1F6] disabled:text-muted" />
       </label>
       <div className="flex flex-col justify-end gap-1">
         <button type="submit" disabled={enviando} className="min-h-11 rounded-[10px] bg-navy px-4 text-[14px] font-bold text-white disabled:opacity-60">
