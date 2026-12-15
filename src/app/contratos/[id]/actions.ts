@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { exigirAcesso, idUsuarioAtual } from "@/lib/acesso";
 import { anexarDocumento } from "@/lib/contratos-documentos";
 import { registrarAlteracaoAluguel } from "@/lib/contratos-aluguel";
+import { atualizarAluguelDasCobrancas } from "@/lib/cobrancas";
 import { encerrarContrato } from "@/lib/contratos-encerrar";
 import { excluirVinculo } from "@/lib/contratos-excluir-vinculo";
 import { competenciaAtual, validarAlteracaoAluguel } from "@/lib/contratos-aluguel-regras";
@@ -56,6 +57,7 @@ export async function alterarAluguelAction(_anterior: EstadoAluguel, formData: F
 
   try {
     await registrarAlteracaoAluguel({ contratoId, dados: resultado.dados, usuarioId });
+    await atualizarAluguelDasCobrancas({ contratoId, competencia: resultado.dados.competencia, aluguelCentavos: resultado.dados.rentCents, usuarioId });
   } catch (erro) {
     return { erro: erro instanceof Error ? erro.message : "Não foi possível alterar o aluguel." };
   }
