@@ -1,3 +1,4 @@
+import { BuscaNaLista } from "@/components/busca/BuscaNaLista";
 import Link from "next/link";
 import { exigirAcesso } from "@/lib/acesso";
 import { formatarReais } from "@/lib/dinheiro";
@@ -64,7 +65,7 @@ export default async function PaginaLocadores({
       ) : null}
 
       <div className="flex flex-wrap items-start gap-5">
-        <section aria-label="Lista de locadores" className="flex max-h-[720px] min-w-[300px] flex-1 flex-col gap-2 overflow-y-auto p-0.5">
+        <BuscaNaLista placeholder="Buscar locador pelo nome" className="flex min-w-[300px] flex-1 flex-col gap-2" listaClassName="flex max-h-[720px] flex-col gap-2 overflow-y-auto p-0.5">
           {locadores.length === 0 ? (
             <p className="rounded-xl border border-[#E8ECF3] bg-white p-4 text-[#4F5B72]">Nenhum locador cadastrado.</p>
           ) : (
@@ -73,6 +74,7 @@ export default async function PaginaLocadores({
               return (
                 <Link
                   key={l.id}
+                  data-busca={l.nome}
                   href={`/locadores?id=${l.id}`}
                   aria-current={ativo ? "page" : undefined}
                   className={`flex min-h-[60px] items-center justify-between gap-3 rounded-[14px] border-2 bg-white p-3.5 ${ativo ? "border-[#002356]" : "border-[#E8ECF3]"}`}
@@ -88,7 +90,7 @@ export default async function PaginaLocadores({
               );
             })
           )}
-        </section>
+        </BuscaNaLista>
 
         {selecionado && dados ? (
           <section

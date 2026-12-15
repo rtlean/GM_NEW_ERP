@@ -1,3 +1,4 @@
+import { BuscaNaLista } from "@/components/busca/BuscaNaLista";
 import { exigirAcesso } from "@/lib/acesso";
 import { competenciaAtual } from "@/lib/contratos-aluguel-regras";
 import { competenciaParaTexto, competenciaValida } from "@/lib/lancamentos-regras";
@@ -51,7 +52,7 @@ export default async function PaginaCobranca({ searchParams }: { searchParams: P
         <FormularioGerar key={competencia} competencia={competencia} />
       </section>
 
-      <div className="flex flex-col gap-4">
+      <BuscaNaLista placeholder="Buscar locador ou locatário pelo nome" className="flex flex-col gap-4" listaClassName="flex flex-col gap-4">
         {locadores.map((locador, i) => {
           const cobrancas = cobrancasPorLocador[i];
           const cobrancaDoContrato = new Map(cobrancas.map((c) => [c.contratoId, c]));
@@ -63,7 +64,7 @@ export default async function PaginaCobranca({ searchParams }: { searchParams: P
               .map((c) => ({ contratoId: c.id, tenantId: c.tenantId, propertyId: c.propertyId, cobranca: null })),
           ];
           return (
-            <details key={locador.id} open className="rounded-2xl border border-[#E8ECF3] bg-white p-4 shadow-[0_8px_24px_rgba(0,35,86,.06)]">
+            <details key={locador.id} data-grupo open className="rounded-2xl border border-[#E8ECF3] bg-white p-4 shadow-[0_8px_24px_rgba(0,35,86,.06)]">
               <summary className="cursor-pointer text-[18px] font-bold text-navy">
                 {locador.nome} <span className="text-[14px] font-normal text-muted">· {linhas.length} locatário(s)</span>
               </summary>
@@ -73,7 +74,7 @@ export default async function PaginaCobranca({ searchParams }: { searchParams: P
                   const imovel = l.propertyId !== null ? imovelPorId.get(l.propertyId) : undefined;
                   const nome = l.tenantId !== null ? nomes.get(l.tenantId)?.nome ?? `Locatário ${l.tenantId}` : "—";
                   return (
-                    <li key={l.contratoId} className="rounded-xl border border-[#E8ECF3] p-3">
+                    <li key={l.contratoId} data-busca={`${nome} ${imovel?.codigo ?? ""} ${locador.nome}`} className="rounded-xl border border-[#E8ECF3] p-3">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div>
                           <div className="font-semibold text-navy">{nome}</div>
@@ -108,7 +109,7 @@ export default async function PaginaCobranca({ searchParams }: { searchParams: P
             </details>
           );
         })}
-      </div>
+      </BuscaNaLista>
     </div>
   );
 }

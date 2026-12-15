@@ -1,5 +1,6 @@
 import { exigirAcesso } from "@/lib/acesso";
 import { listarReajustesAgendados, listarReajustesProximos } from "@/lib/reajustes";
+import { BuscaNaLista } from "@/components/busca/BuscaNaLista";
 import { formatarReais } from "@/lib/dinheiro";
 import { dataBR } from "@/lib/aditivo-reajuste-regras";
 import { gerarAditivoAction } from "./actions";
@@ -33,7 +34,9 @@ export default async function PaginaReajustes({ searchParams }: { searchParams: 
         {linhas.length === 0 ? (
           <p className="px-4 py-6 text-muted">Nenhum contrato ativo com aniversário nos próximos {JANELA_DIAS} dias.</p>
         ) : (
-          linhas.map((l) => <LinhaReajuste key={l.contratoId} linha={l} />)
+          <BuscaNaLista placeholder="Buscar locatário ou imóvel">
+            {linhas.map((l) => <LinhaReajuste key={l.contratoId} linha={l} />)}
+          </BuscaNaLista>
         )}
       </section>
 
