@@ -1,7 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { exigirAcesso, idUsuarioAtual } from "@/lib/acesso";
+import { exigirAcesso, idUsuarioAtual, perfilAtual } from "@/lib/acesso";
 import { excluirLancamento, gravarLancamento, listarCategorias } from "@/lib/lancamentos";
 import { recalcularCobrancasDosImoveis } from "@/lib/cobrancas";
 import { exigirRelatorioAberto } from "@/lib/fechamento-guarda";
@@ -58,9 +58,11 @@ export async function gravarLancamentoAction(_anterior: EstadoLancamento, formDa
   redirect(`/lancamentos?locador=${ownerId}&comp=${competencia}&salvo=${lancamentoId === undefined ? "novo" : "editado"}&id=${id}`);
 }
 
-/** Exclui (lógico) uma despesa do locador. Admin e operacional podem excluir. */
+/** Exclui de vez uma despesa do locador. Só administrador. */
 export async function excluirLancamentoAction(formData: FormData): Promise<void> {
   await exigirAcesso("lancamentos");
+  const perfil = await perfilAtual();
+  if (perfil?.role !== "admin") throw new Error("Só o administrador pode excluir.");
 
   const ownerId = Number(formData.get("ownerId"));
   const competencia = String(formData.get("competencia") ?? "");
