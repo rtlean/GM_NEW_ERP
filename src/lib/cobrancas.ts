@@ -389,3 +389,37 @@ export async function atualizarCobranca({
   }
   return { status: resultado.status, pendingCents: resultado.pendingCents };
 }
+
+/**
+ * Leva o novo aluguel do contrato para as cobranças em aberto a partir da competência escolhida (regra do mês inteiro, sem retroativo).
+ * Pula mês fechado e cobrança paga ou cancelada. Recalcula o saldo de cada cobrança alterada.
+ */
+export async function atualizarAluguelDasCobrancas({
+  contratoId,
+  competencia,
+  aluguelCentavos,
+  usuarioId,
+}: {
+  contratoId: number;
+  competencia: string;
+  aluguelCentavos: number;
+  usuarioId: number;
+}): Promise<void> {
+  const db = obterClienteServidor();
+  const { data: cobrancas, error } = await db
+    .from("monthly_entries")
+    .select("id, owner_id, property_id, competence")
+    .eq("company_id", EMPRESA_ID)
+    .eq("contract_id", contratoId)
+    .gte("competence", competencia)
+    .not("status", "in", "(paid,cancelled)");
+  if (error) throw new Error("Não foi possível carregar as cobranças do contrato.");
+
+  for (const c of cobrancas ?? []) {
+    if (c.owner_id === null || c.property_id === null) continue;
+    if (await buscarFechamentoAberto(c.owner_id, c.competence)) continue;
+    const { error: erroAtualizar } = await db.from("monthly_entries").update({ rent_cents: aluguelCentavos }).eq("id", c.id);
+    if (erroAtualizar) throw new Error("A alteração foi gravada, mas não foi possível atualizar a cobrança do mês. Avise o dono do projeto.");
+    await recalcularCobrancaDoImovel({ ownerId: c.owner_id, imovelId: c.property_id, competencia: c.competence, usuarioId });
+  }
+}

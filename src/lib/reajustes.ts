@@ -4,6 +4,7 @@ import { listarContratosParaReajuste } from "./contratos";
 import { aluguelNoMesPorContrato, registrarAlteracaoAluguel } from "./contratos-aluguel";
 import { listarLocatariosParaPainel } from "./locatarios";
 import { listarImoveisParaSelecao } from "./imoveis";
+import { atualizarAluguelDasCobrancas } from "./cobrancas";
 import { dataDoBanco } from "./contratos-encerrar-regras";
 import { dentroDaJanela, JANELA_DIAS, proximoAniversario, validarReajuste, type EntradaReajuste } from "./reajustes-regras";
 
@@ -97,6 +98,7 @@ export async function aplicarReajuste(params: { contratoId: number; entrada: Ent
       dados: { competencia: dados.competencia, efetivaEm: dados.dataEfetiva, rentCents: dados.novoCentavos, observacao: dados.observacao },
       usuarioId,
     });
+    await atualizarAluguelDasCobrancas({ contratoId, competencia: dados.competencia, aluguelCentavos: dados.novoCentavos, usuarioId });
   } catch (erro) {
     return { ok: false, erro: erro instanceof Error ? erro.message : "Não foi possível aplicar o reajuste." };
   }
