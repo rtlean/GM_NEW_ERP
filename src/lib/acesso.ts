@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import { notFound, redirect } from "next/navigation";
 import { iatDoToken } from "./sessao";
 import { podeAbrirTela, podeEntrar, precisaTrocarSenha, sessaoValida, type PerfilAcesso } from "./permissoes";
@@ -6,7 +7,7 @@ import { criarClienteSessao } from "./supabase/sessao";
 import { buscarPerfilPorEmail, idDoUsuarioPorEmail } from "./usuarios";
 
 /** Perfil de quem está logado agora; null se não há sessão, se a conta não existe na empresa ou se a sessão foi encerrada. */
-export async function perfilAtual(): Promise<PerfilAcesso | null> {
+export const perfilAtual = cache(async (): Promise<PerfilAcesso | null> => {
   const supabase = await criarClienteSessao();
   const { data } = await supabase.auth.getUser();
   if (!data.user?.email) return null;
@@ -20,7 +21,7 @@ export async function perfilAtual(): Promise<PerfilAcesso | null> {
     return null;
   }
   return perfil;
-}
+});
 
 /** Exige sessão de conta ativa (sem checar tela). Usada pela troca de senha obrigatória. */
 export async function exigirSessaoAtiva(): Promise<PerfilAcesso> {

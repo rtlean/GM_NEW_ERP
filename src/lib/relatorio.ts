@@ -201,15 +201,23 @@ async function buscarRepasseLiberado(ownerId: number, competencia: string): Prom
   return data?.repass_date ?? null;
 }
 
+/** Só o resumo de um mês do locador, para o repasse. Sem histórico nem desempenho (é o que a tela de Repasses precisa). */
+export async function resumoRepasseLocador(ownerId: number, competencia: string, taxaBps: number): Promise<ResumoRelatorio> {
+  return (await calcularMes(ownerId, competencia, taxaBps)).resumo;
+}
+
 /** Relatório calculado com os dados atuais. Usado para mostrar o mês aberto e para gravar o fechamento. */
 export async function montarRelatorioAoVivo(ownerId: number, competencia: string): Promise<RelatorioLocador | null> {
   const [locador, liberado] = await Promise.all([buscarLocadorParaEdicao(ownerId), buscarRepasseLiberado(ownerId, competencia)]);
   if (!locador) return null;
 
   const taxaBps = locador.admin_fee_percent_basis_points ?? TAXA_PADRAO_BPS;
-  const mes = await calcularMes(ownerId, competencia, taxaBps);
+  const [mes, observacoes, conferencia] = await Promise.all([
+    calcularMes(ownerId, competencia, taxaBps),
+    buscarObservacoes(ownerId, competencia),
+    buscarConferencia(ownerId, competencia),
+  ]);
   const desempenho = await calcularDesempenho(ownerId, competencia, taxaBps, mes);
-  const observacoes = await buscarObservacoes(ownerId, competencia);
 
   return {
     locador: {
@@ -231,7 +239,7 @@ export async function montarRelatorioAoVivo(ownerId: number, competencia: string
     taxaBps,
     repasseLiberadoEm: liberado,
     desempenho,
-    conferencia: await buscarConferencia(ownerId, competencia),
+    conferencia,
     fechamento: null,
     observacoes,
   };

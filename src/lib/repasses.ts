@@ -2,7 +2,7 @@ import "server-only";
 import { obterClienteServidor } from "./supabase/server";
 import { listarLocadoresParaPainel } from "./locadores";
 import { buscarLocadorParaEdicao } from "./locadores-cadastro";
-import { montarRelatorioAoVivo } from "./relatorio";
+import { resumoRepasseLocador } from "./relatorio";
 import { calcularRepasse, podeLiberar, TAXA_PADRAO_BPS } from "./repasses-regras";
 
 // Repasse manual ao locador (US-4.8). Grava em owner_repasses. Não envia Pix nem TED.
@@ -27,11 +27,10 @@ export type LinhaRepasse = {
 /** Repasses da competência: um por locador com movimento (recebido, despesa ou repasse já feito). Usa a mesma conta do relatório. */
 export async function listarRepasses(competencia: string): Promise<LinhaRepasse[]> {
   const [locadores, liberados] = await Promise.all([listarLocadoresParaPainel(), repassesFeitos(competencia)]);
-  const relatorios = await Promise.all(locadores.map((l) => montarRelatorioAoVivo(l.id, competencia)));
+  const resumos = await Promise.all(locadores.map((l) => resumoRepasseLocador(l.id, competencia, l.taxaBps ?? TAXA_PADRAO_BPS)));
   return locadores
     .map((l, i) => {
-      const rel = relatorios[i];
-      const resumo = rel?.resumo;
+      const resumo = resumos[i];
       const feito = liberados.get(l.id);
       return {
         ownerId: l.id,
@@ -39,7 +38,7 @@ export async function listarRepasses(competencia: string): Promise<LinhaRepasse[
         recebidoCentavos: resumo?.totalArrecadado ?? 0,
         aluguelPagoCentavos: resumo?.totalPagoAluguel ?? 0,
         taxaCentavos: resumo?.totalTaxas ?? 0,
-        taxaBps: rel?.taxaBps ?? TAXA_PADRAO_BPS,
+        taxaBps: l.taxaBps ?? TAXA_PADRAO_BPS,
         despesasCentavos: resumo?.totalDespesasDoLocador ?? 0,
         repasseCentavos: resumo?.totalAPagar ?? 0,
         liberadoEm: feito?.data ?? null,
