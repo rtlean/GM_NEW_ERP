@@ -1,5 +1,6 @@
 import { exigirAcesso } from "@/lib/acesso";
 import { listarRepasses } from "@/lib/repasses";
+import { BuscaNaLista } from "@/components/busca/BuscaNaLista";
 import { competenciaAtual } from "@/lib/contratos-aluguel-regras";
 import { competenciaValida } from "@/lib/lancamentos-regras";
 import { formatarReais } from "@/lib/dinheiro";
@@ -42,8 +43,9 @@ export default async function PaginaRepasses({ searchParams }: { searchParams: P
         {linhas.length === 0 ? (
           <p className="px-4 py-6 text-muted">Nenhum recebimento nem despesa nesta competência.</p>
         ) : (
-          linhas.map((l) => (
-            <form key={l.ownerId} action={liberarRepasseAction} className="grid min-h-[60px] items-center gap-3 border-b border-[#E8ECF3] px-4 py-2 md:grid-cols-[1.6fr_1fr_1fr_1fr_1fr_170px]">
+          <BuscaNaLista placeholder="Buscar locador pelo nome">
+          {linhas.map((l) => (
+            <form key={l.ownerId} data-busca={l.nome} action={liberarRepasseAction} className="grid min-h-[60px] items-center gap-3 border-b border-[#E8ECF3] px-4 py-2 md:grid-cols-[1.6fr_1fr_1fr_1fr_1fr_170px]">
               <input type="hidden" name="ownerId" value={l.ownerId} />
               <input type="hidden" name="competencia" value={competencia} />
               <strong>{l.nome}</strong>
@@ -59,7 +61,8 @@ export default async function PaginaRepasses({ searchParams }: { searchParams: P
                 </button>
               )}
             </form>
-          ))
+          ))}
+          </BuscaNaLista>
         )}
       </section>
     </div>

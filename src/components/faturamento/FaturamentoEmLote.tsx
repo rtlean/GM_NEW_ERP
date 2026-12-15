@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useState } from "react";
+import { BuscaNaLista } from "@/components/busca/BuscaNaLista";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { gerarFaturamentoAction, type EstadoFaturamento } from "@/app/faturamento/actions";
@@ -61,11 +62,12 @@ function Previa({ competencia, linhas, aoVoltar }: { competencia: string; linhas
           {linhas.length === 0 ? (
             <p className="px-4 py-6 text-muted">Nenhum contrato ativo com aluguel nesta competência.</p>
           ) : null}
+          <BuscaNaLista placeholder="Buscar inquilino pelo nome">
           {linhas.map((l) => {
             const s = situacaoDaLinha(l);
             const bloqueadaAgora = s.bloqueada || emitido;
             return (
-              <div key={l.contratoId} className="grid min-h-[52px] grid-cols-[44px_80px_2fr_1.2fr_120px_1.4fr] items-center gap-3 border-b border-[#E8ECF3] px-4 py-1">
+              <div key={l.contratoId} data-busca={l.inquilino} className="grid min-h-[52px] grid-cols-[44px_80px_2fr_1.2fr_120px_1.4fr] items-center gap-3 border-b border-[#E8ECF3] px-4 py-1">
                 <input
                   type="checkbox"
                   name="contratoId"
@@ -85,6 +87,7 @@ function Previa({ competencia, linhas, aoVoltar }: { competencia: string; linhas
               </div>
             );
           })}
+          </BuscaNaLista>
         </div>
       </section>
 

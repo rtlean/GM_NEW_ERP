@@ -23,7 +23,7 @@ export function LinhaReajuste({ linha }: { linha: DadosLinhaReajuste }) {
   const novo = pct && pct.ok ? novoAluguelCentavos(linha.aluguelCentavos, pct.bps) : null;
 
   return (
-    <form action={aplicarReajusteAction} className="grid min-h-[60px] items-center gap-3 border-b border-[#E8ECF3] px-4 py-2 md:grid-cols-[80px_1.6fr_1.2fr_120px_120px_150px]">
+    <form data-busca={linha.inquilino} action={aplicarReajusteAction} className="grid min-h-[60px] items-center gap-3 border-b border-[#E8ECF3] px-4 py-2 md:grid-cols-[80px_1.6fr_1.2fr_120px_120px_150px]">
       <input type="hidden" name="contratoId" value={linha.contratoId} />
       <strong>#{linha.contratoId}</strong>
       <div>
