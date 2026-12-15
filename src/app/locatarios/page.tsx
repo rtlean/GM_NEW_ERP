@@ -163,7 +163,7 @@ export default async function PaginaLocatarios({
                   </div>
                 ) : null}
                 <div className="mt-3">
-                  <BotaoExcluirDefinitivo tabela="tenants" id={dados.id} rotulo="Excluir locatário de vez" pergunta="Excluir este locatário de vez?" />
+                  <BotaoExcluirDefinitivo tabela="tenants" id={dados.id} rotulo="Excluir locatário e tudo dele" pergunta="Excluir este locatário e TODOS os contratos, cobranças, lançamentos, descontos e minutas dele?" />
                 </div>
               </div>
               <div className="text-right">
