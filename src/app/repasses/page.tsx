@@ -6,6 +6,7 @@ import { competenciaValida } from "@/lib/lancamentos-regras";
 import { formatarReais } from "@/lib/dinheiro";
 import { dataBR } from "@/lib/aditivo-reajuste-regras";
 import { liberarRepasseAction } from "./actions";
+import { BotaoLiberar } from "@/components/repasses/BotaoLiberar";
 
 // Tela Repasses (US-4.8): repasse manual por locador e competência. Não envia Pix nem TED.
 export const dynamic = "force-dynamic";
@@ -56,9 +57,7 @@ export default async function PaginaRepasses({ searchParams }: { searchParams: P
               {l.liberadoEm ? (
                 <span className="font-semibold text-[#1F5C36]">Liberado em {dataBR(l.liberadoEm)}</span>
               ) : (
-                <button type="submit" disabled={l.repasseCentavos <= 0} className="min-h-11 rounded-[10px] bg-navy px-3 text-[14px] font-bold text-white disabled:opacity-50">
-                  Liberar
-                </button>
+                <BotaoLiberar semValor={l.repasseCentavos <= 0} />
               )}
             </form>
           ))}

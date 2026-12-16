@@ -133,7 +133,7 @@ async function calcularMes(ownerId: number, competencia: string, taxaBps: number
     rateio,
     despesasDoLocador,
     totalDespesasDoLocador,
-    resumo: resumoRelatorio(linhas, rateio, totalDespesasDoLocador, taxaBps),
+    resumo: resumoRelatorio(linhas, rateio, totalDespesasDoLocador),
     cobrancas,
     tenantIds,
   };

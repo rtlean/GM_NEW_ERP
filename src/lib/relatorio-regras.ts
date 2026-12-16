@@ -155,7 +155,7 @@ export type ResumoRelatorio = {
 };
 
 /** Totais do locador. O repasse parte do total arrecadado; a taxa incide só sobre o aluguel pago. */
-export function resumoRelatorio(linhas: LinhaLocatario[], rateio: LinhaRateio[], despesasDoLocador: number, taxaBps: number): ResumoRelatorio {
+export function resumoRelatorio(linhas: LinhaLocatario[], rateio: LinhaRateio[], despesasDoLocador: number): ResumoRelatorio {
   const previsto = linhas.reduce((s, l) => s + l.aluguelCentavos, 0);
   const recebido = linhas.reduce((s, l) => s + l.valorTotalCentavos, 0);
   const pagoAluguel = linhas.reduce((s, l) => s + l.pagoAluguelCentavos, 0);
@@ -163,7 +163,8 @@ export function resumoRelatorio(linhas: LinhaLocatario[], rateio: LinhaRateio[],
   const multas = linhas.reduce((s, l) => s + (l.boletoCentavos - l.aluguelCentavos), 0);
   const rateioCobrado = rateio.reduce((s, x) => s + x.aguaCentavos + x.luzCentavos + x.limpezaCentavos, 0);
   const arrecadado = pagoAluguel + pintura + rateioCobrado + multas;
-  const conta = calcularRepasse({ recebidoCentavos: arrecadado, aluguelPagoCentavos: pagoAluguel, taxaBps, despesasCentavos: despesasDoLocador });
+  // Taxa total = soma das taxas mostradas nas linhas (cada linha arredonda ao centavo), para o PDF fechar sem diferença de centavo.
+  const taxas = linhas.reduce((s, l) => s + l.taxaCentavos, 0);
   return {
     totalInquilinos: linhas.length,
     adimplentes: linhas.filter((l) => l.status === "paid").length,
@@ -172,11 +173,11 @@ export function resumoRelatorio(linhas: LinhaLocatario[], rateio: LinhaRateio[],
     totalRecebido: recebido,
     totalPendente: linhas.reduce((s, l) => s + l.pendenciaCentavos, 0),
     totalBoleto: linhas.reduce((s, l) => s + l.boletoCentavos, 0),
-    totalTaxas: conta.taxaCentavos,
+    totalTaxas: taxas,
     totalDespesasDoLocador: despesasDoLocador,
     totalArrecadado: arrecadado,
     totalPagoAluguel: pagoAluguel,
-    totalAPagar: conta.repasseCentavos,
+    totalAPagar: arrecadado - taxas - despesasDoLocador,
   };
 }
 
