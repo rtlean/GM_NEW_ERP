@@ -52,7 +52,7 @@ Tamanho: M · Depende de: US-3.2
 
 ## US-4.5 Calcular taxa de administração
 **Como** dono **quero** a taxa calculada automaticamente **para** não errar contas.
-- Taxa = valor pago × `taxa_bp` / 10000, arredondada ao centavo (meio para cima).
+- Taxa = valor pago × `taxa_bp` / 10000, arredondada ao centavo (meio para cima) em cada linha. A taxa total do locador é a soma das taxas das linhas (o PDF fecha sem diferença de centavo).
 - Só sobre aluguel **pago** na competência.
 - Teste: aluguel pago R$ 1.850,00 com 10% → R$ 185,00; R$ 1.234,55 → R$ 123,46.
 - ⚠️ Confirmar regra de arredondamento com o modelo antigo (Locatelli 11/2026).

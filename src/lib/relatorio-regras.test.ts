@@ -68,7 +68,7 @@ describe("resumoRelatorio", () => {
       montarLinhaLocatario(cobranca({ aluguelCentavos: 200000, pagoCentavos: 200000 }), 1, 1000, []),
       montarLinhaLocatario(cobranca({ contratoId: 2, aluguelCentavos: 100000, pagoCentavos: 0, pendenciaCentavos: 100000, status: "open", dataPagamento: null }), 2, 1000, []),
     ];
-    const r = resumoRelatorio(linhas, [], 5000, 1000);
+    const r = resumoRelatorio(linhas, [], 5000);
     expect(r.totalPrevisto).toBe(300000);
     expect(r.totalRecebido).toBe(200000);
     expect(r.totalPendente).toBe(100000);
@@ -79,15 +79,23 @@ describe("resumoRelatorio", () => {
   });
   it("taxa 0% mantém o repasse igual ao recebido menos despesas", () => {
     const linhas = [montarLinhaLocatario(cobranca({ pagoCentavos: 2980800, aluguelCentavos: 2980800 }), 1, 0, [])];
-    expect(resumoRelatorio(linhas, [], 0, 0).totalAPagar).toBe(2980800);
+    expect(resumoRelatorio(linhas, [], 0).totalAPagar).toBe(2980800);
   });
   it("repasse parte do total arrecadado: inclui pintura, água, luz e limpeza; taxa só sobre o aluguel", () => {
     const linha = { ...montarLinhaLocatario(cobranca({ aluguelCentavos: 200000, pagoCentavos: 200000 }), 1, 1000, []), pinturaCentavos: 23333 };
     const rateio = [{ numero: 1, inquilino: "x", inquilinoDocumento: null, aluguelCentavos: 0, aguaCentavos: 1000, luzCentavos: 2000, limpezaCentavos: 500, outrasCentavos: 0, valorPagoCentavos: 0, totalCentavos: 0 }];
-    const r = resumoRelatorio([linha], rateio, 0, 1000);
+    const r = resumoRelatorio([linha], rateio, 0);
     expect(r.totalArrecadado).toBe(226833);
     expect(r.totalTaxas).toBe(20000);
     expect(r.totalAPagar).toBe(206833);
+  });
+  it("taxa total é a soma das taxas das linhas: o PDF fecha sem diferença de centavo", () => {
+    // R$ 1.234,55 a 10% = 123,455 → cada linha arredonda para R$ 123,46; a soma é R$ 246,92 (e não 246,91).
+    const linhas = [1, 2].map((n) => montarLinhaLocatario(cobranca({ contratoId: n, aluguelCentavos: 123455, pagoCentavos: 123455 }), n, 1000, []));
+    const r = resumoRelatorio(linhas, [], 0);
+    expect(r.totalTaxas).toBe(linhas[0].taxaCentavos + linhas[1].taxaCentavos);
+    expect(r.totalTaxas).toBe(24692);
+    expect(r.totalAPagar).toBe(246910 - 24692);
   });
 });
 

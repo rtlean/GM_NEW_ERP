@@ -170,7 +170,7 @@ export async function excluirLancamento(ownerId: number, competencia: string, la
   if (erroLeitura) throw new Error("Não foi possível carregar o lançamento. Tente de novo.");
   if (!linha) throw new Error("Lançamento não encontrado.");
 
-  const { count, error: erroRepasse } = await db.from("owner_repasses").select("id", { count: "exact", head: true }).eq("company_id", EMPRESA_ID).eq("owner_id", ownerId).eq("competence", competencia);
+  const { count, error: erroRepasse } = await db.from("owner_repasses").select("id", { count: "exact", head: true }).eq("company_id", EMPRESA_ID).eq("owner_id", ownerId).eq("competence", competencia).is("cancelled_at", null);
   if (erroRepasse) throw new Error("Não foi possível verificar os repasses. Nada foi apagado.");
   if ((count ?? 0) > 0) throw new Error("Já há repasse liberado neste mês. O lançamento não pode ser excluído.");
 

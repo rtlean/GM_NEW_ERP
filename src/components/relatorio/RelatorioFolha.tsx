@@ -11,7 +11,6 @@ export function RelatorioFolha({ r }: { r: RelatorioLocador }) {
   const multas = r.linhas.reduce((s, l) => s + (l.boletoCentavos - l.aluguelCentavos), 0);
   const somaRateio = (k: keyof Pick<LinhaRateio, "aguaCentavos" | "luzCentavos" | "limpezaCentavos" | "outrasCentavos">) => r.rateio.reduce((s, x) => s + x[k], 0);
   const totalPintura = r.linhas.reduce((s, l) => s + l.pinturaCentavos, 0);
-  const totalDespesas = r.despesasDoLocador.reduce((s, d) => s + d.valorCentavos, 0);
   const totalPagoAluguel = r.linhas.reduce((s, l) => s + l.pagoAluguelCentavos, 0);
   const totalValorTotal = r.linhas.reduce((s, l) => s + l.totalCentavos, 0);
 

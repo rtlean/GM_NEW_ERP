@@ -3,7 +3,7 @@ import { obterClienteServidor } from "./supabase/server";
 import { listarLocadoresParaPainel } from "./locadores";
 import { buscarLocadorParaEdicao } from "./locadores-cadastro";
 import { resumoRepasseLocador } from "./relatorio";
-import { calcularRepasse, podeLiberar, TAXA_PADRAO_BPS } from "./repasses-regras";
+import { podeLiberar, TAXA_PADRAO_BPS } from "./repasses-regras";
 
 // Repasse manual ao locador (US-4.8). Grava em owner_repasses. Não envia Pix nem TED.
 // Nunca apaga nem altera linha antiga. Um repasse por locador e competência.
@@ -56,6 +56,7 @@ async function repassesFeitos(competencia: string): Promise<Map<number, { data: 
     .select("owner_id, repass_date, amount_cents")
     .eq("company_id", EMPRESA_ID)
     .eq("competence", competencia)
+    .is("cancelled_at", null)
     .order("repass_date", { ascending: true });
   if (error) throw new Error("Não foi possível carregar os repasses.");
   const mapa = new Map<number, { data: string; valor: number }>();
@@ -65,28 +66,33 @@ async function repassesFeitos(competencia: string): Promise<Map<number, { data: 
   return mapa;
 }
 
+async function jaTemRepasse(ownerId: number, competencia: string): Promise<boolean> {
+  const { count, error } = await obterClienteServidor()
+    .from("owner_repasses")
+    .select("id", { count: "exact", head: true })
+    .eq("company_id", EMPRESA_ID)
+    .eq("owner_id", ownerId)
+    .eq("competence", competencia)
+    .is("cancelled_at", null);
+  if (error) throw new Error("Não foi possível verificar os repasses. Nada foi gravado.");
+  return (count ?? 0) > 0;
+}
+
 export type ResultadoLiberar = { ok: true; repasseCentavos: number } | { ok: false; erro: string };
 
 /** Libera o repasse do locador na competência. Recalcula no servidor e grava data, valor, taxa e dados bancários do momento. */
 export async function liberarRepasse(params: { ownerId: number; competencia: string; hoje: string; usuarioId: number }): Promise<ResultadoLiberar> {
   const { ownerId, competencia, hoje, usuarioId } = params;
-  const linha = (await listarRepasses(competencia)).find((l) => l.ownerId === ownerId);
-  const locadores = await listarLocadoresParaPainel();
-  const existe = locadores.some((l) => l.id === ownerId);
-  if (!existe) return { ok: false, erro: "Locador não encontrado." };
-
-  const calc = linha
-    ? { repasseCentavos: linha.repasseCentavos, taxaCentavos: linha.taxaCentavos }
-    : (() => {
-        const l = locadores.find((x) => x.id === ownerId)!;
-        return calcularRepasse({ recebidoCentavos: 0, aluguelPagoCentavos: 0, taxaBps: l.taxaBps, despesasCentavos: 0 });
-      })();
-  const jaLiberado = linha?.liberadoEm != null;
-  const pode = podeLiberar(calc.repasseCentavos, jaLiberado);
-  if (!pode.ok) return pode;
-
+  // Calcula só este locador (antes montava o mês de todos e a liberação levava segundos, o que permitia
+  // um segundo clique passar pela checagem e gravar repasse em dobro, como em 14/12/2026).
   const locador = await buscarLocadorParaEdicao(ownerId);
   if (!locador) return { ok: false, erro: "Locador não encontrado." };
+  const resumo = await resumoRepasseLocador(ownerId, competencia, locador.admin_fee_percent_basis_points ?? TAXA_PADRAO_BPS);
+  const calc = { repasseCentavos: resumo.totalAPagar, taxaCentavos: resumo.totalTaxas };
+
+  // Checagem para a mensagem clara; quem impede dois cliques simultâneos é o índice único do banco (owner_repasses_ativo_unico).
+  const pode = podeLiberar(calc.repasseCentavos, await jaTemRepasse(ownerId, competencia));
+  if (!pode.ok) return pode;
 
   const { error } = await obterClienteServidor().from("owner_repasses").insert({
     company_id: EMPRESA_ID,
@@ -108,6 +114,7 @@ export async function liberarRepasse(params: { ownerId: number; competencia: str
     document_snapshot: locador.document,
     registered_by: usuarioId,
   });
+  if (error?.code === "23505") return { ok: false, erro: "Este locador já tem repasse nesta competência." };
   if (error) return { ok: false, erro: "Não foi possível registrar o repasse. Tente de novo." };
 
   const evento = {

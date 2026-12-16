@@ -133,7 +133,7 @@ async function calcularMes(ownerId: number, competencia: string, taxaBps: number
     rateio,
     despesasDoLocador,
     totalDespesasDoLocador,
-    resumo: resumoRelatorio(linhas, rateio, totalDespesasDoLocador, taxaBps),
+    resumo: resumoRelatorio(linhas, rateio, totalDespesasDoLocador),
     cobrancas,
     tenantIds,
   };
@@ -194,6 +194,7 @@ async function buscarRepasseLiberado(ownerId: number, competencia: string): Prom
     .eq("company_id", 1)
     .eq("owner_id", ownerId)
     .eq("competence", competencia)
+    .is("cancelled_at", null)
     .order("repass_date", { ascending: true })
     .limit(1)
     .maybeSingle();

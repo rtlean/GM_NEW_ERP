@@ -1689,6 +1689,9 @@ export type Database = {
           bank_code_snapshot: string | null
           bank_name_snapshot: string | null
           beneficiary_snapshot: string | null
+          cancel_reason: string | null
+          cancelled_at: string | null
+          cancelled_by: number | null
           company_id: number
           competence: string
           created_at: string
@@ -1711,6 +1714,9 @@ export type Database = {
           bank_code_snapshot?: string | null
           bank_name_snapshot?: string | null
           beneficiary_snapshot?: string | null
+          cancel_reason?: string | null
+          cancelled_at?: string | null
+          cancelled_by?: number | null
           company_id: number
           competence: string
           created_at?: string
@@ -1733,6 +1739,9 @@ export type Database = {
           bank_code_snapshot?: string | null
           bank_name_snapshot?: string | null
           beneficiary_snapshot?: string | null
+          cancel_reason?: string | null
+          cancelled_at?: string | null
+          cancelled_by?: number | null
           company_id?: number
           competence?: string
           created_at?: string
@@ -2535,7 +2544,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      excluir_locatario_cascata: {
+        Args: { p_tenant_id: number; p_usuario_id: number }
+        Returns: Json
+      }
     }
     Enums: {
       adjustment_recurrence_type: "one_time" | "installments" | "fixed"
