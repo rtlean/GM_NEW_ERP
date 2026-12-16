@@ -59,7 +59,7 @@ export async function atualizarCobrancaAction(_anterior: EstadoLinha, formData: 
   const pago = reaisParaCentavos(String(formData.get("pago") ?? "0"));
   if (!pago.ok) return { erro: pago.erro };
   const statusEscolhido = String(formData.get("status") ?? "");
-  if (statusEscolhido !== "open" && statusEscolhido !== "overdue" && statusEscolhido !== "paid") return { erro: "Escolha um status válido." };
+  if (statusEscolhido !== "open" && statusEscolhido !== "overdue" && statusEscolhido !== "paid" && statusEscolhido !== "vacant") return { erro: "Escolha um status válido." };
   const dataPagamentoTexto = String(formData.get("dataPagamento") ?? "").trim();
   const usuarioId = await idUsuarioAtual();
   if (!usuarioId) return { erro: "Sua sessão expirou. Entre de novo." };
@@ -74,7 +74,7 @@ export async function atualizarCobrancaAction(_anterior: EstadoLinha, formData: 
     });
     revalidatePath("/cobranca");
     revalidatePath("/relatorio");
-    return { ok: `Salvo. Status: ${resultado.status === "partial" ? "Parcial" : resultado.status === "paid" ? "Pago" : resultado.status === "overdue" ? "Atrasado" : "Em aberto"}.` };
+    return { ok: `Salvo. Status: ${resultado.status === "partial" ? "Parcial" : resultado.status === "paid" ? "Pago" : resultado.status === "overdue" ? "Atrasado" : resultado.status === "vacant" ? "Imóvel Desocupado" : "Em aberto"}.` };
   } catch (erro) {
     return { erro: erro instanceof Error ? erro.message : "Não foi possível salvar a cobrança." };
   }

@@ -2,8 +2,8 @@
 // Total da cobrança = aluguel + encargos (charges_cents). Pendência = total − pago, nunca negativa.
 // Decisões do dono (14/12/2026): pago vem com o total e pode ser reduzido; reduzido vira "Parcial" sozinho; vencimento livre.
 
-export type StatusEscolhido = "open" | "overdue" | "paid";
-export type StatusCobrancaFinal = "open" | "overdue" | "paid" | "partial";
+export type StatusEscolhido = "open" | "overdue" | "paid" | "vacant";
+export type StatusCobrancaFinal = "open" | "overdue" | "paid" | "partial" | "vacant";
 
 export type EntradaPagamento = {
   aluguelCentavos: number;
@@ -15,7 +15,7 @@ export type EntradaPagamento = {
 };
 
 export type ResultadoPagamento =
-  | { ok: true; pagoCentavos: number; pendingCents: number; status: StatusCobrancaFinal; dataPagamento: string | null; vencimento: string }
+  | { ok: true; aluguelCentavos: number; pagoCentavos: number; pendingCents: number; status: StatusCobrancaFinal; dataPagamento: string | null; vencimento: string }
   | { ok: false; erro: string };
 
 const DATA_ISO = /^\d{4}-\d{2}-\d{2}$/;
@@ -31,8 +31,10 @@ export function calcularPagamento(entrada: EntradaPagamento): ResultadoPagamento
   if (!dataValida(entrada.vencimento)) return { ok: false, erro: "Informe um vencimento válido." };
   if (!Number.isInteger(entrada.pagoCentavos) || entrada.pagoCentavos < 0) return { ok: false, erro: "O valor pago não pode ser negativo." };
   // Em aberto = ainda não pago: valor e data não se aplicam, então são zerados sem erro (dez/2026).
+  // Imóvel desocupado: não há aluguel no mês (zero), nem pagamento. Só sobram os encargos.
   const aberto = entrada.statusEscolhido === "open";
-  const e: EntradaPagamento = aberto ? { ...entrada, pagoCentavos: 0, dataPagamento: null } : entrada;
+  const vago = entrada.statusEscolhido === "vacant";
+  const e: EntradaPagamento = aberto || vago ? { ...entrada, pagoCentavos: 0, dataPagamento: null, aluguelCentavos: vago ? 0 : entrada.aluguelCentavos } : entrada;
   if (e.dataPagamento !== null && !dataValida(e.dataPagamento)) return { ok: false, erro: "Informe uma data de pagamento válida." };
 
   const total = e.aluguelCentavos + e.chargesCents;
@@ -47,6 +49,7 @@ export function calcularPagamento(entrada: EntradaPagamento): ResultadoPagamento
 
   return {
     ok: true,
+    aluguelCentavos: e.aluguelCentavos,
     pagoCentavos: e.pagoCentavos,
     pendingCents: Math.max(0, total - e.pagoCentavos),
     status,
