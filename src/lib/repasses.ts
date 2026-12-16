@@ -56,6 +56,7 @@ async function repassesFeitos(competencia: string): Promise<Map<number, { data: 
     .select("owner_id, repass_date, amount_cents")
     .eq("company_id", EMPRESA_ID)
     .eq("competence", competencia)
+    .is("cancelled_at", null)
     .order("repass_date", { ascending: true });
   if (error) throw new Error("Não foi possível carregar os repasses.");
   const mapa = new Map<number, { data: string; valor: number }>();
@@ -71,7 +72,8 @@ async function jaTemRepasse(ownerId: number, competencia: string): Promise<boole
     .select("id", { count: "exact", head: true })
     .eq("company_id", EMPRESA_ID)
     .eq("owner_id", ownerId)
-    .eq("competence", competencia);
+    .eq("competence", competencia)
+    .is("cancelled_at", null);
   if (error) throw new Error("Não foi possível verificar os repasses. Nada foi gravado.");
   return (count ?? 0) > 0;
 }
@@ -88,7 +90,7 @@ export async function liberarRepasse(params: { ownerId: number; competencia: str
   const resumo = await resumoRepasseLocador(ownerId, competencia, locador.admin_fee_percent_basis_points ?? TAXA_PADRAO_BPS);
   const calc = { repasseCentavos: resumo.totalAPagar, taxaCentavos: resumo.totalTaxas };
 
-  // shortcut: checagem logo antes de gravar encurta a janela, mas só um índice único no banco impede dois cliques simultâneos.
+  // Checagem para a mensagem clara; quem impede dois cliques simultâneos é o índice único do banco (owner_repasses_ativo_unico).
   const pode = podeLiberar(calc.repasseCentavos, await jaTemRepasse(ownerId, competencia));
   if (!pode.ok) return pode;
 
@@ -112,6 +114,7 @@ export async function liberarRepasse(params: { ownerId: number; competencia: str
     document_snapshot: locador.document,
     registered_by: usuarioId,
   });
+  if (error?.code === "23505") return { ok: false, erro: "Este locador já tem repasse nesta competência." };
   if (error) return { ok: false, erro: "Não foi possível registrar o repasse. Tente de novo." };
 
   const evento = {

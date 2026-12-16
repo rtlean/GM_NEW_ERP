@@ -27,6 +27,7 @@ O sistema antigo **continua em uso** sobre essas tabelas. Consequências:
 Cobranças do mês (US-4.1, sem migração): `monthly_entries` recebe uma linha por contrato ativo e competência (`status` `open`, `rent_cents`, `pending_cents`, `due_date` dia 10). Já existem linhas de 2026-09 a 2026-11 do sistema antigo; a geração não as altera. Trava única por contrato + competência já existe (`monthly_entries_contract_competence_uq`); a geração ignora duplicata sem erro.
 
 Repasse manual (US-4.8): grava em `owner_repasses` com `admin_fee_cents` (migração aditiva `20261120160000`). Base do repasse é o total arrecadado no mês (aluguel pago + pintura + água, luz, limpeza + multas, mesma conta do PDF, função `resumoRelatorio`); a taxa incide só sobre o aluguel pago. Despesas de `monthly_expense_items` com `charged_to = owner`. Os 51 repasses antigos de out/nov 2026 não são alterados.
+Repasse nunca é apagado: corrige-se com `cancelled_at`, `cancelled_by` e `cancel_reason` (migração `20261216090000`). O índice único parcial `owner_repasses_ativo_unico` (empresa + locador + competência, só não cancelados) impede repasse em dobro; o servidor traduz o erro `23505` em "Este locador já tem repasse nesta competência". Consultas de repasse sempre filtram `cancelled_at is null`. O registro em dobro de 14/12/2026 (id 9, locador 19) está cancelado; vale o id 8.
 
 Aditivo de reajuste em PDF (US-4.7, sem migração): gera PDF com `pdf-lib` e grava em `contract_documents` como nova versão (`file_name` "Aditivo reajuste AAAA-MM-DD.pdf"). Lê o reajuste de `contract_rent_changes`. Auditoria `contract.addendum_generated`.
 
@@ -145,5 +146,5 @@ Migração aditiva `20261214200000_relatorio_observacoes.sql`: cria `relatorio_o
 - Só exclui se nenhum registro ligado existir (lista em `src/lib/exclusao-regras.ts`). Se existir, mostra o que impede e não apaga.
 - Bloqueado: cobrança com valor pago, mês fechado, repasse liberado.
 - Grava `audit_events` (`action = record.deleted`) com os dados apagados.
-- Exclusão de **locatário** é em cascata: apaga contratos, cobranças, lançamentos do razão, descontos/acréscimos, dívidas e minutas dele. Bloqueada se houver cobrança paga ou mês fechado. Sem transação no cliente: se parar no meio, grava `record.delete_failed` com os dados e avisa.
+- Exclusão de **locatário** é em cascata: apaga contratos, cobranças, lançamentos do razão, descontos/acréscimos, dívidas e minutas dele. Bloqueada se houver cobrança paga ou mês fechado. Roda numa transação só, na função `public.excluir_locatario_cascata(p_tenant_id, p_usuario_id)` (migração `20261216091000`): ou apaga tudo (inclusive `contract_documents` dos contratos dele) e grava `record.deleted` com os dados, ou não apaga nada. Só a chave de serviço executa a função.
 - Lançamentos (`monthly_expense_items`) são excluídos de vez, só admin. Bloqueados se o mês estiver fechado ou houver repasse liberado no mês. Repasses liberados não têm botão.

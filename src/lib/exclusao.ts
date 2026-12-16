@@ -44,19 +44,6 @@ export async function excluirDefinitivo(tabela: string, id: number, usuarioId: n
   return ok ? { ok: true } : { erro: "Excluído, mas não foi possível registrar na auditoria. Avise o dono do projeto." };
 }
 
-async function lerEm(db: Db, tabela: string, coluna: string, valores: unknown[]): Promise<Linha[]> {
-  if (valores.length === 0) return [];
-  const { data, error } = await daEmpresa(db.from(tabela).select("*"), tabela).in(coluna, valores);
-  if (error) throw new Error(`leitura de ${tabela}`);
-  return (data ?? []) as Linha[];
-}
-
-async function apagarEm(db: Db, tabela: string, coluna: string, valores: unknown[]) {
-  if (valores.length === 0) return;
-  const { error } = await daEmpresa(db.from(tabela).delete(), tabela).in(coluna, valores);
-  if (error) throw new Error(`exclusão em ${tabela}`);
-}
-
 async function gravarAuditoria(db: Db, usuarioId: number, entidade: string, id: number, acao: string, dados: unknown): Promise<boolean> {
   const evento = { company_id: EMPRESA_ID, user_id: usuarioId, entity: entidade, entity_id: id, action: acao, metadata: JSON.stringify({ dados }) };
   const primeira = await db.from("audit_events").insert(evento);
@@ -65,73 +52,14 @@ async function gravarAuditoria(db: Db, usuarioId: number, entidade: string, id: 
   return !segunda.error;
 }
 
-/** Locatário: apaga contratos, cobranças, lançamentos, descontos, dívidas e minutas dele. Bloqueia se houver cobrança paga ou mês fechado. */
+/**
+ * Locatário: apaga contratos, documentos, cobranças, lançamentos, descontos, dívidas e minutas dele, e grava a auditoria.
+ * Tudo numa transação no banco (função excluir_locatario_cascata): ou apaga tudo, ou nada. Bloqueia se houver cobrança paga ou mês fechado.
+ */
 async function excluirLocatarioEmCascata(id: number, usuarioId: number): Promise<{ erro: string } | { ok: true }> {
-  const db = obterClienteServidor() as unknown as Db;
-  const { data: locatario, error: erroLocatario } = await db.from("tenants").select("*").eq("company_id", EMPRESA_ID).eq("id", id).maybeSingle();
-  if (erroLocatario) return { erro: "Não foi possível carregar o locatário." };
-  if (!locatario) return { erro: "Registro não encontrado." };
-
-  let apagados: Record<string, Linha[]> = { tenants: [locatario as Linha] };
-  try {
-    const contratos = await lerEm(db, "contracts", "tenant_id", [id]);
-    const idsContratos = contratos.map((c) => c.id);
-    const cobrancas = await lerEm(db, "monthly_entries", "tenant_id", [id]);
-    if (cobrancas.some((c) => Number(c.paid_cents) > 0)) return { erro: "Este locatário tem cobrança com valor pago. Ela não pode ser excluída." };
-    const meses = new Set(cobrancas.map((c) => `${c.owner_id}|${c.competence}`));
-    for (const m of meses) {
-      const [ownerId, competencia] = m.split("|");
-      if (await buscarFechamentoAberto(Number(ownerId), competencia)) return { erro: "Há cobrança deste locatário em mês fechado. Ela não pode ser excluída." };
-    }
-
-    const idsCobrancas = cobrancas.map((c) => c.id);
-    const lancamentos = [
-      ...(await lerEm(db, "financial_ledger_entries", "monthly_entry_id", idsCobrancas)),
-      ...(await lerEm(db, "financial_ledger_entries", "contract_id", idsContratos)),
-    ];
-    const lancamentosUnicos = [...new Map(lancamentos.map((l) => [l.id, l])).values()];
-    const descontos = [
-      ...(await lerEm(db, "descontos_acrescimos", "locatario_id", [id])),
-      ...(await lerEm(db, "descontos_acrescimos", "contrato_id", idsContratos)),
-    ];
-    const descontosUnicos = [...new Map(descontos.map((d) => [d.id, d])).values()];
-    const dividas = await lerEm(db, "tenant_debts", "tenant_id", [id]);
-    apagados = {
-      tenants: [locatario as Linha],
-      contracts: contratos,
-      monthly_entries: cobrancas,
-      financial_ledger_entries: lancamentosUnicos,
-      pendency_receipts: await lerEm(db, "pendency_receipts", "monthly_entry_id", idsCobrancas),
-      descontos_acrescimos_aplicacoes: await lerEm(db, "descontos_acrescimos_aplicacoes", "monthly_entry_id", idsCobrancas),
-      contract_rent_changes: await lerEm(db, "contract_rent_changes", "contract_id", idsContratos),
-      descontos_acrescimos: descontosUnicos,
-      tenant_debts: dividas,
-      tenant_debt_payments: await lerEm(db, "tenant_debt_payments", "debt_id", dividas.map((d) => d.id)),
-      tenant_owners: await lerEm(db, "tenant_owners", "tenant_id", [id]),
-      minutas_arquivos: await lerEm(db, "minutas_arquivos", "tenant_id", [id]),
-      minutas_locatarios: await lerEm(db, "minutas_locatarios", "tenant_id", [id]),
-    };
-
-    // Ordem: primeiro o que aponta para outros, depois o próprio locatário.
-    await apagarEm(db, "financial_ledger_entries", "id", lancamentosUnicos.map((l) => l.id));
-    await apagarEm(db, "pendency_receipts", "monthly_entry_id", idsCobrancas);
-    await apagarEm(db, "descontos_acrescimos_aplicacoes", "monthly_entry_id", idsCobrancas);
-    await apagarEm(db, "monthly_entries", "id", idsCobrancas);
-    await apagarEm(db, "contract_rent_changes", "contract_id", idsContratos);
-    await apagarEm(db, "descontos_acrescimos", "id", descontosUnicos.map((d) => d.id));
-    await apagarEm(db, "tenant_debt_payments", "debt_id", dividas.map((d) => d.id));
-    await apagarEm(db, "tenant_debts", "id", dividas.map((d) => d.id));
-    await apagarEm(db, "tenant_owners", "tenant_id", [id]);
-    await apagarEm(db, "minutas_arquivos", "tenant_id", [id]);
-    await apagarEm(db, "minutas_locatarios", "tenant_id", [id]);
-    await apagarEm(db, "contracts", "id", idsContratos);
-    await apagarEm(db, "tenants", "id", [id]);
-
-    const ok = await gravarAuditoria(db, usuarioId, "tenants", id, "record.deleted", apagados);
-    return ok ? { ok: true } : { erro: "Excluído, mas não foi possível registrar na auditoria. Avise o dono do projeto." };
-  } catch {
-    // Sem transação no cliente: se parou no meio, guarda os dados para recuperar e avisa.
-    await gravarAuditoria(db, usuarioId, "tenants", id, "record.delete_failed", apagados);
-    return { erro: "A exclusão parou no meio e pode ter apagado parte dos dados. Avise o dono do projeto antes de tentar de novo." };
-  }
+  const { data, error } = await obterClienteServidor().rpc("excluir_locatario_cascata", { p_tenant_id: id, p_usuario_id: usuarioId });
+  if (error) return { erro: "Não foi possível excluir o locatário. Nada foi apagado. Tente de novo." };
+  const resultado = data as { erro?: string; ok?: boolean } | null;
+  if (resultado?.erro) return { erro: resultado.erro };
+  return resultado?.ok ? { ok: true } : { erro: "Não foi possível confirmar a exclusão. Confira o locatário antes de tentar de novo." };
 }
