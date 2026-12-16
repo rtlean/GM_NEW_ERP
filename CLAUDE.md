@@ -15,7 +15,7 @@ Login/usuários, Locadores, Locatários, Imóveis, Contratos, Lançamentos, Rela
 - **Next.js** (App Router) + **TypeScript** + **Tailwind CSS** — um único projeto, telas e servidor juntos.
 - **Supabase** `azdqwlvcltbooxbnjetv`: banco com as **tabelas existentes** (owners, tenants, properties, contracts...) e **Supabase Auth** para login.
 - Acesso ao banco **só no servidor** (Server Components, Server Actions, Route Handlers) com `@supabase/supabase-js`. A chave secreta nunca vai para o navegador.
-- Testes: **Vitest**. Publicação: VPS da Integrator (`output: "standalone"`), ver `docs/08-Deploy-VPS.md`.
+- Testes: **Vitest**. Publicação: **Netlify** (projeto `gmimobiliariaerp`): todo merge na `main` publica sozinho em produção; cada PR ganha uma prévia. Ver `docs/08-Deploy-VPS.md`. Não gere pacote para a Integrator.
 
 ## Organização
 - `src/app/<modulo>/` — telas de cada módulo: `dashboard`, `imoveis`, `contratos`, `locadores`, `locatarios`, `lancamentos`, `relatorio`, `usuarios`, `login`.
