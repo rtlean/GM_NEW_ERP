@@ -27,7 +27,7 @@ export function classificarCategoria(nome: string): CategoriaDespesa {
   const n = nome.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
   if (n.includes("pintura")) return "pintura";
   if (n.includes("agua")) return "agua";
-  if (n.includes("luz")) return "luz";
+  if (n.includes("luz") || n.includes("energia")) return "luz";
   if (n.includes("limpeza") || n.includes("condominio")) return "limpeza";
   if (n.includes("seguro")) return "seguro";
   return "outra";
