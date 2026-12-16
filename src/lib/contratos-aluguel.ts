@@ -91,7 +91,7 @@ export async function registrarAlteracaoAluguel({ contratoId, dados, usuarioId }
   const db = obterClienteServidor();
   const { data: contrato, error: erroContrato } = await db
     .from("contracts")
-    .select("id, rent_cents, start_date, status")
+    .select("id, property_id, rent_cents, start_date, status")
     .eq("company_id", EMPRESA_ID)
     .eq("id", contratoId)
     .maybeSingle();
@@ -127,6 +127,19 @@ export async function registrarAlteracaoAluguel({ contratoId, dados, usuarioId }
     .select("id")
     .single();
   if (erroRegistro || !registro) throw new Error("Não foi possível gravar a alteração. Tente de novo.");
+
+  // Regra do projeto: o novo aluguel vale também no contrato e no imóvel, para não ficar valor diferente entre telas.
+  const { error: erroSincronia } = await db
+    .from("contracts")
+    .update({ rent_cents: dados.rentCents })
+    .eq("company_id", EMPRESA_ID)
+    .eq("id", contratoId);
+  const { error: erroImovel } = contrato.property_id
+    ? await db.from("properties").update({ rent_cents: dados.rentCents }).eq("company_id", EMPRESA_ID).eq("id", contrato.property_id)
+    : { error: null };
+  if (erroSincronia || erroImovel) {
+    throw new Error(`A alteração foi gravada (registro ${registro.id}), mas não foi possível atualizar o aluguel do contrato ou do imóvel. Avise o dono do projeto.`);
+  }
 
   const evento = {
     company_id: EMPRESA_ID,
