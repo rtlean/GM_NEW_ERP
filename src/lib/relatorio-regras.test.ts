@@ -25,6 +25,7 @@ describe("classificarCategoria", () => {
   it("reconhece os nomes do banco, com ou sem acento e maiúscula", () => {
     expect(classificarCategoria("Água")).toBe("agua");
     expect(classificarCategoria("Consumo de Luz")).toBe("luz");
+    expect(classificarCategoria("Energia")).toBe("luz");
     expect(classificarCategoria("PINTURA")).toBe("pintura");
     expect(classificarCategoria("Condomínio")).toBe("limpeza");
     expect(classificarCategoria("Seguro")).toBe("seguro");
