@@ -45,3 +45,10 @@ describe("calcularPagamento", () => {
     expect(calcularPagamento({ ...base, pagoCentavos: 0, vencimento: "2026-02-30" })).toMatchObject({ ok: false });
   });
 });
+
+describe("Imóvel desocupado", () => {
+  it("zera aluguel e pagamento; sobram só os encargos", () => {
+    const r = calcularPagamento({ ...base, statusEscolhido: "vacant", pagoCentavos: 999 });
+    expect(r).toMatchObject({ ok: true, aluguelCentavos: 0, pagoCentavos: 0, pendingCents: 5000, status: "vacant", dataPagamento: null });
+  });
+});

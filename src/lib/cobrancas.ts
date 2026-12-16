@@ -7,6 +7,7 @@ import { calcularCobrancaComLancamentos, proximaCompetencia, type ResultadoCalcu
 import { chaveOwnerImovel, gravarSaldoAutomatico, itensDeLocatariosNaCompetencia } from "./lancamentos";
 import { buscarFechamentoAberto, exigirRelatorioAberto, locadoresFechados } from "./fechamento-guarda";
 import { calcularPagamento, type StatusEscolhido } from "./cobrancas-pagamento-regras";
+import { aluguelNoMesPorContrato } from "./contratos-aluguel";
 
 // Gerar cobranças do mês (US-4.1). Grava em monthly_entries (uma linha por contrato e competência).
 // Os lançamentos do locatário (débito soma, crédito abate) entram em charges_cents e pending_cents.
@@ -273,7 +274,7 @@ export type CobrancaDoLocador = {
   multaCentavos: number;
   vencimento: string | null;
   dataPagamento: string | null;
-  status: "paid" | "open" | "overdue" | "partial" | "cancelled";
+  status: "paid" | "open" | "overdue" | "partial" | "cancelled" | "vacant";
 };
 
 export async function cobrancasDoLocadorNaCompetencia(ownerId: number, competencia: string): Promise<CobrancaDoLocador[]> {
@@ -320,7 +321,7 @@ export async function atualizarCobranca({
   const db = obterClienteServidor();
   const { data: atual, error } = await db
     .from("monthly_entries")
-    .select("id, owner_id, competence, rent_cents, charges_cents, status")
+    .select("id, owner_id, competence, rent_cents, charges_cents, status, contract_id")
     .eq("company_id", EMPRESA_ID)
     .eq("id", id)
     .maybeSingle();
@@ -329,8 +330,22 @@ export async function atualizarCobranca({
   if (atual.status === "cancelled") throw new Error("Cobrança cancelada não pode ser alterada.");
   await exigirRelatorioAberto(atual.owner_id as number, atual.competence);
 
+  // Voltando de "Imóvel desocupado": o aluguel volta a ser o do contrato no mês.
+  let aluguelBase = atual.rent_cents;
+  if (atual.status === "vacant" && statusEscolhido !== "vacant") {
+    const { data: contrato, error: erroContrato } = await db
+      .from("contracts")
+      .select("id, rent_cents, start_date")
+      .eq("company_id", EMPRESA_ID)
+      .eq("id", atual.contract_id as number)
+      .maybeSingle();
+    if (erroContrato || !contrato) throw new Error("Não foi possível carregar o contrato para voltar o aluguel.");
+    const noMes = await aluguelNoMesPorContrato([contrato], atual.competence);
+    aluguelBase = noMes.get(contrato.id) ?? contrato.rent_cents;
+  }
+
   const resultado = calcularPagamento({
-    aluguelCentavos: atual.rent_cents,
+    aluguelCentavos: aluguelBase,
     chargesCents: atual.charges_cents,
     pagoCentavos,
     statusEscolhido,
@@ -343,6 +358,7 @@ export async function atualizarCobranca({
     .from("monthly_entries")
     .update({
       due_date: resultado.vencimento,
+      rent_cents: resultado.aluguelCentavos,
       paid_cents: resultado.pagoCentavos,
       pending_cents: resultado.pendingCents,
       payment_date: resultado.dataPagamento,
@@ -389,7 +405,7 @@ export async function atualizarAluguelDasCobrancas({
     .eq("company_id", EMPRESA_ID)
     .eq("contract_id", contratoId)
     .gte("competence", competencia)
-    .not("status", "in", "(paid,cancelled)");
+    .not("status", "in", "(paid,cancelled,vacant)");
   if (error) throw new Error("Não foi possível carregar as cobranças do contrato.");
 
   for (const c of cobrancas ?? []) {

@@ -3,10 +3,10 @@
 // pagamento abate primeiro o aluguel; "Valor boleto" = aluguel + multa.
 import { calcularRepasse } from "./repasses-regras";
 
-export type StatusCobranca = "paid" | "open" | "overdue" | "partial" | "cancelled";
+export type StatusCobranca = "paid" | "open" | "overdue" | "partial" | "cancelled" | "vacant";
 
 export function rotuloStatus(status: StatusCobranca): string {
-  const rotulos: Record<StatusCobranca, string> = { paid: "Pago", open: "Em aberto", overdue: "Atrasado", partial: "Parcial", cancelled: "Cancelado" };
+  const rotulos: Record<StatusCobranca, string> = { paid: "Pago", open: "Em aberto", overdue: "Atrasado", partial: "Parcial", cancelled: "Cancelado", vacant: "Imóvel Desocupado" };
   return rotulos[status];
 }
 

@@ -12,16 +12,17 @@ function centavosParaTexto(centavos: number): string {
 // Lança vencimento, data de pagamento, valor pago e status. Marcar Pago preenche o valor com o total (pode ser reduzido: vira Parcial).
 export function FormularioCobranca({ cobranca }: { cobranca: Cobranca }) {
   const [estado, acao, enviando] = useActionState<EstadoLinha, FormData>(atualizarCobrancaAction, undefined);
-  const statusInicial = cobranca.status === "paid" ? "paid" : cobranca.status === "overdue" ? "overdue" : "open";
+  const statusInicial = cobranca.status === "paid" ? "paid" : cobranca.status === "overdue" ? "overdue" : cobranca.status === "vacant" ? "vacant" : "open";
   const [status, setStatus] = useState(statusInicial);
   const [pago, setPago] = useState(centavosParaTexto(cobranca.pagoCentavos));
   const [dataPagamento, setDataPagamento] = useState(cobranca.dataPagamento ?? "");
-  const emAberto = status === "open";
+  // Em aberto e imóvel desocupado: não há pagamento, então valor e data ficam desabilitados.
+  const emAberto = status === "open" || status === "vacant";
 
   function escolherStatus(valor: string) {
     setStatus(valor);
     // Em aberto: valor e data não se aplicam (campos desabilitados e zerados).
-    if (valor === "open") {
+    if (valor === "open" || valor === "vacant") {
       setPago("0,00");
       setDataPagamento("");
       return;
@@ -42,6 +43,7 @@ export function FormularioCobranca({ cobranca }: { cobranca: Cobranca }) {
           <option value="open">Em aberto</option>
           <option value="overdue">Atrasado</option>
           <option value="paid">Pago</option>
+          <option value="vacant">Imóvel Desocupado</option>
         </select>
       </label>
       <label className="flex flex-col gap-1 text-[13px] font-semibold">

@@ -2553,7 +2553,7 @@ export type Database = {
       adjustment_recurrence_type: "one_time" | "installments" | "fixed"
       adjustment_type: "discount" | "surcharge"
       contract_status: "active" | "ended" | "draft"
-      entry_status: "paid" | "open" | "overdue" | "partial" | "cancelled"
+      entry_status: "paid" | "open" | "overdue" | "partial" | "cancelled" | "vacant"
       membership_status: "active" | "inactive"
       occupancy_status: "occupied" | "vacant" | "maintenance" | "sold"
       user_role: "user" | "admin"
@@ -2687,7 +2687,7 @@ export const Constants = {
       adjustment_recurrence_type: ["one_time", "installments", "fixed"],
       adjustment_type: ["discount", "surcharge"],
       contract_status: ["active", "ended", "draft"],
-      entry_status: ["paid", "open", "overdue", "partial", "cancelled"],
+      entry_status: ["paid", "open", "overdue", "partial", "cancelled", "vacant"],
       membership_status: ["active", "inactive"],
       occupancy_status: ["occupied", "vacant", "maintenance", "sold"],
       user_role: ["user", "admin"],
