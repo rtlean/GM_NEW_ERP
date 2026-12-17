@@ -13,6 +13,7 @@ import { buscarConferencia, type ConferenciaRelatorio } from "./relatorio-confer
 import { TAXA_PADRAO_BPS } from "./repasses-regras";
 import {
   classificarCategoria,
+  imoveisForaDoRelatorio,
   completarCobrancasComContratos,
   competenciasAnteriores,
   montarLinhaLocatario,
@@ -90,14 +91,22 @@ async function calcularMes(ownerId: number, competencia: string, taxaBps: number
     listarContratosAtivosNaCompetencia(competencia),
     listarImoveisDoLocador(ownerId),
   ]);
+  // Contrato desmarcado sai do relatório (e do repasse): sem cobrança, sem despesa de locatário do imóvel.
+  const contratosDentro = contratos.filter((c) => c.incluidoNoRelatorio);
+  const contratosForaIds = new Set(contratos.filter((c) => !c.incluidoNoRelatorio).map((c) => c.id));
+  const imoveisFora = imoveisForaDoRelatorio(contratos);
   // Todo locatário ativo do locador aparece, com ou sem cobrança gerada no mês.
-  const cobrancas = completarCobrancasComContratos(cobrancasGeradas, contratos, new Set(imoveisDoLocador.map((i) => i.id)));
+  const cobrancas = completarCobrancasComContratos(
+    cobrancasGeradas.filter((c) => !contratosForaIds.has(c.contratoId)),
+    contratosDentro,
+    new Set(imoveisDoLocador.map((i) => i.id)),
+  );
   const tenantIds = [...new Set(cobrancas.map((c) => c.tenantId).filter((id): id is number => id !== null))];
   const propertyIds = [...new Set(cobrancas.map((c) => c.propertyId).filter((id): id is number => id !== null))];
   const [inquilinos, imoveis] = await Promise.all([listarContatosDeLocatarios(tenantIds), imoveisPorIds(propertyIds)]);
 
   // Despesas: cobradas do inquilino entram no rateio e nas colunas do quadro; as do locador descontam o repasse.
-  const despesas: DespesaRelatorio[] = lancamentos.map((l) => ({
+  const despesas: DespesaRelatorio[] = lancamentos.filter((l) => l.cobrarDe === "owner" || l.imovelId === null || !imoveisFora.has(l.imovelId)).map((l) => ({
     categoria: classificarCategoria(l.categoriaNome),
     valorCentavos: l.valorCentavos,
     imovelId: l.imovelId,

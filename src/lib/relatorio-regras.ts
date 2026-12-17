@@ -20,6 +20,12 @@ export function taxaDaLinha(pagoAluguelCentavos: number, taxaBps: number): numbe
   return calcularRepasse({ recebidoCentavos: 0, aluguelPagoCentavos: pagoAluguelCentavos, taxaBps, despesasCentavos: 0 }).taxaCentavos;
 }
 
+/** Imóveis que ficam fora do relatório: só têm contratos desmarcados (imóvel com algum contrato marcado continua). */
+export function imoveisForaDoRelatorio(contratos: { propertyId: number | null; incluidoNoRelatorio: boolean }[]): Set<number> {
+  const dentro = new Set(contratos.filter((c) => c.incluidoNoRelatorio).map((c) => c.propertyId));
+  return new Set(contratos.filter((c) => !c.incluidoNoRelatorio && c.propertyId !== null && !dentro.has(c.propertyId)).map((c) => c.propertyId as number));
+}
+
 export type CategoriaDespesa = "pintura" | "agua" | "luz" | "limpeza" | "seguro" | "outra";
 
 /** Classifica a conta de controle pelo nome (sem acento e sem maiúscula). Seguro não tem coluna própria ainda. */

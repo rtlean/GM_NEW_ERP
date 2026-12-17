@@ -1,9 +1,10 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { exigirAcesso } from "@/lib/acesso";
+import { revalidatePath } from "next/cache";
+import { exigirAcesso, idUsuarioAtual } from "@/lib/acesso";
 import { validarLocatario } from "@/lib/cadastro-locatario";
-import { criarContrato } from "@/lib/contratos";
+import { criarContrato, definirContratoNoRelatorio } from "@/lib/contratos";
 import { validarContrato, type EntradaContrato } from "@/lib/contratos-regras";
 import { locatarioComDocumento, salvarLocatario } from "@/lib/locatarios";
 
@@ -51,4 +52,19 @@ export async function criarContratoAction(_anterior: EstadoNovoContrato, formDat
   if (!resultado.ok) return { erro: resultado.erro };
 
   redirect(`/contratos?criado=${resultado.id}`);
+}
+
+/** Marca ou desmarca o contrato no relatório mensal (caixa na lista de contratos). */
+export async function alternarNoRelatorioAction(contratoId: number, incluir: boolean): Promise<{ erro?: string } | undefined> {
+  await exigirAcesso("contratos");
+  const usuarioId = await idUsuarioAtual();
+  if (!usuarioId) return { erro: "Sua sessão expirou. Entre de novo." };
+  try {
+    await definirContratoNoRelatorio({ contratoId, incluir, usuarioId });
+  } catch (erro) {
+    return { erro: erro instanceof Error ? erro.message : "Não foi possível salvar." };
+  }
+  revalidatePath("/contratos");
+  revalidatePath("/relatorio");
+  return undefined;
 }

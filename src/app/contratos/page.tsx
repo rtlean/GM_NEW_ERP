@@ -5,6 +5,7 @@ import { listarContratos, listarImoveisParaContrato, type FiltroSituacao } from 
 import { listarLocadoresParaPainel } from "@/lib/locadores";
 import { listarLocatariosParaPainel } from "@/lib/locatarios";
 import { AssistenteNovoContrato } from "@/components/contratos/AssistenteNovoContrato";
+import { CaixaRelatorio } from "@/components/contratos/CaixaRelatorio";
 import { documentosAtuaisPorContrato } from "@/lib/contratos-documentos";
 import { filtroArquivoValido, passaFiltroArquivo, rotuloArquivo, type FiltroArquivo } from "@/lib/contratos-lista-regras";
 
@@ -120,19 +121,20 @@ export default async function PaginaContratos({
       </div>
 
       <section className="overflow-auto rounded-2xl border border-line bg-white shadow-[0_1px_2px_rgba(0,35,86,.04),0_8px_24px_rgba(0,35,86,.06)]">
-        <div className="min-w-[1180px]">
-          <div className="grid grid-cols-[70px_1.8fr_1.3fr_1.6fr_110px_160px_120px_90px] gap-3 border-b border-[#D8DEE9] px-4 py-2.5 text-[12px] font-semibold text-muted">
+        <div className="min-w-[1310px]">
+          <div className="grid grid-cols-[70px_1.8fr_1.3fr_1.6fr_110px_160px_130px_120px_90px] gap-3 border-b border-[#D8DEE9] px-4 py-2.5 text-[12px] font-semibold text-muted">
             <span>Registro</span>
             <span>Locatário</span>
             <span>Imóvel</span>
             <span>Locador</span>
             <span className="text-right">Aluguel</span>
             <span>Situação</span>
+            <span>No relatório</span>
             <span>Arquivo</span>
             <span />
           </div>
           {linhas.map((c) => (
-            <div key={c.id} className="grid grid-cols-[70px_1.8fr_1.3fr_1.6fr_110px_160px_120px_90px] items-center gap-3 border-b border-line px-4 py-2.5">
+            <div key={c.id} className="grid grid-cols-[70px_1.8fr_1.3fr_1.6fr_110px_160px_130px_120px_90px] items-center gap-3 border-b border-line px-4 py-2.5">
               <Link href={`/contratos/${c.id}`} className="font-bold text-navy underline-offset-2 hover:underline">{c.id}</Link>
               <span>{c.locatario}</span>
               <span>{[c.imovelCodigo, c.imovelTipo].filter(Boolean).join(" · ") || "Sem imóvel"}</span>
@@ -145,6 +147,7 @@ export default async function PaginaContratos({
                   {c.fim ? ` · até ${dataCurta(c.fim)}` : ""}
                 </span>
               </span>
+              <CaixaRelatorio contratoId={c.id} incluido={c.incluidoNoRelatorio} />
               <span className="text-[13px]">{rotuloArquivo(documentos.get(c.id)?.tipo ?? null)}</span>
               <Link href={`/contratos/${c.id}`} className="flex min-h-9 items-center justify-center rounded-[8px] border border-[#A9B4C6] px-3 text-[13px] font-semibold text-navy">
                 Abrir
