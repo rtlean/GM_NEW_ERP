@@ -73,6 +73,7 @@ export type LinhaContrato = {
   inicio: string;
   fim: string | null;
   taxaPercentual: number | null;
+  incluidoNoRelatorio: boolean;
 };
 
 const SEM_NOME = "Não encontrado";
@@ -81,7 +82,7 @@ const SEM_NOME = "Não encontrado";
 export async function listarContratos(filtros: { busca?: string; situacao?: FiltroSituacao } = {}): Promise<LinhaContrato[]> {
   let consulta = obterClienteServidor()
     .from("contracts")
-    .select("id, tenant_id, property_id, rent_cents, status, start_date, end_date, admin_fee_percent_basis_points")
+    .select("id, tenant_id, property_id, rent_cents, status, start_date, end_date, admin_fee_percent_basis_points, incluir_no_relatorio")
     .eq("company_id", EMPRESA_ID)
     .order("id", { ascending: true });
   if (filtros.situacao === "ativos") consulta = consulta.eq("status", "active");
@@ -113,6 +114,7 @@ export async function listarContratos(filtros: { busca?: string; situacao?: Filt
       inicio: c.start_date,
       fim: c.end_date,
       taxaPercentual: c.admin_fee_percent_basis_points != null ? c.admin_fee_percent_basis_points / 100 : null,
+      incluidoNoRelatorio: c.incluir_no_relatorio,
     };
   });
 
@@ -227,10 +229,10 @@ export async function criarContrato(entrada: EntradaCriarContrato): Promise<Resu
 }
 
 /** Contratos ativos com o aluguel que vale numa competência escolhida (usado por Gerar cobranças, US-4.1). */
-export async function listarContratosAtivosNaCompetencia(competencia: string): Promise<{ id: number; tenantId: number | null; propertyId: number | null; aluguelCentavos: number }[]> {
+export async function listarContratosAtivosNaCompetencia(competencia: string): Promise<{ id: number; tenantId: number | null; propertyId: number | null; aluguelCentavos: number; incluidoNoRelatorio: boolean }[]> {
   const { data, error } = await obterClienteServidor()
     .from("contracts")
-    .select("id, tenant_id, property_id, rent_cents, start_date")
+    .select("id, tenant_id, property_id, rent_cents, start_date, incluir_no_relatorio")
     .eq("company_id", EMPRESA_ID)
     .eq("status", "active")
     .order("id", { ascending: true });
@@ -238,7 +240,7 @@ export async function listarContratosAtivosNaCompetencia(competencia: string): P
 
   const linhas = data ?? [];
   const noMes = await aluguelNoMesPorContrato(linhas, competencia);
-  return linhas.map((c) => ({ id: c.id, tenantId: c.tenant_id, propertyId: c.property_id, aluguelCentavos: noMes.get(c.id) ?? 0 }));
+  return linhas.map((c) => ({ id: c.id, tenantId: c.tenant_id, propertyId: c.property_id, aluguelCentavos: noMes.get(c.id) ?? 0, incluidoNoRelatorio: c.incluir_no_relatorio }));
 }
 
 /** Contratos ativos com o dado que o Reajuste precisa (US-4.6). */
@@ -291,4 +293,23 @@ export async function locatarioAtivoPorImovel(imovelIds: number[]): Promise<Map<
     if (nome) mapa.set(c.property_id, nome);
   }
   return mapa;
+}
+
+/** Marca ou desmarca o contrato no relatório mensal. Registra a mudança na auditoria. */
+export async function definirContratoNoRelatorio({ contratoId, incluir, usuarioId }: { contratoId: number; incluir: boolean; usuarioId: number }): Promise<void> {
+  const db = obterClienteServidor();
+  const { error } = await db
+    .from("contracts")
+    .update({ incluir_no_relatorio: incluir })
+    .eq("company_id", EMPRESA_ID)
+    .eq("id", contratoId);
+  if (error) throw new Error("Não foi possível atualizar o contrato.");
+  await db.from("audit_events").insert({
+    company_id: EMPRESA_ID,
+    user_id: usuarioId,
+    entity: "contract",
+    entity_id: contratoId,
+    action: "contract.report_inclusion_changed",
+    metadata: JSON.stringify({ incluirNoRelatorio: incluir }),
+  });
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { aluguelPago, classificarCategoria, formatarDocumento, montarLinhaLocatario, montarRateio, resumoRelatorio, rotuloStatus, taxaDaLinha, type CobrancaRelatorio, type DespesaRelatorio } from "./relatorio-regras";
+import { aluguelPago, classificarCategoria, imoveisForaDoRelatorio, formatarDocumento, montarLinhaLocatario, montarRateio, resumoRelatorio, rotuloStatus, taxaDaLinha, type CobrancaRelatorio, type DespesaRelatorio } from "./relatorio-regras";
 import { competenciasAnteriores, variacaoBps, razaoBps } from "./relatorio-regras";
 
 const cobranca = (over: Partial<CobrancaRelatorio> = {}): CobrancaRelatorio => ({
@@ -18,6 +18,18 @@ describe("aluguel pago e taxa", () => {
   });
   it("taxa 0% (acordo do locador) gera taxa zero", () => {
     expect(taxaDaLinha(100000, 0)).toBe(0);
+  });
+});
+
+describe("imoveisForaDoRelatorio", () => {
+  it("deixa de fora só imóveis cujos contratos estão desmarcados", () => {
+    const fora = imoveisForaDoRelatorio([
+      { propertyId: 1, incluidoNoRelatorio: false },
+      { propertyId: 2, incluidoNoRelatorio: true },
+      { propertyId: 3, incluidoNoRelatorio: false },
+      { propertyId: 3, incluidoNoRelatorio: true },
+    ]);
+    expect([...fora]).toEqual([1]);
   });
 });
 

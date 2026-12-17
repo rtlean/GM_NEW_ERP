@@ -569,6 +569,7 @@ export type Database = {
         Row: {
           adjustment_index: string | null
           admin_fee_percent_basis_points: number | null
+          incluir_no_relatorio: boolean
           company_id: number | null
           created_at: string
           due_day: number | null
@@ -585,6 +586,7 @@ export type Database = {
         Insert: {
           adjustment_index?: string | null
           admin_fee_percent_basis_points?: number | null
+          incluir_no_relatorio?: boolean
           due_day?: number | null
           company_id?: number | null
           created_at?: string
@@ -601,6 +603,7 @@ export type Database = {
         Update: {
           adjustment_index?: string | null
           admin_fee_percent_basis_points?: number | null
+          incluir_no_relatorio?: boolean
           due_day?: number | null
           company_id?: number | null
           created_at?: string
