@@ -14,7 +14,7 @@ import {
 } from "./minutas-regras";
 
 // Minutas de contrato por locatário (docs/historias/fatia-minutas.md, US-M.4).
-// Várias minutas por locatário, na tabela minutas_arquivos. Arquivar não apaga: só marca arquivada.
+// Várias minutas por locatário, na tabela minutas_arquivos. Excluir apaga o registro e o arquivo (US-M.5); só o administrador.
 // Arquivo no bucket privado "contract-drafts". Toda consulta filtra company_id = 1.
 
 const EMPRESA_ID = 1;
@@ -100,18 +100,18 @@ function paraArquivo(linha: LinhaBanco): ArquivoDoLocatario {
   };
 }
 
-/** Todas as minutas de um locatário: ativas (da mais recente para a mais antiga) e arquivadas. */
-export async function listarArquivosDoLocatario(locatarioId: number): Promise<{ ativas: ArquivoDoLocatario[]; arquivadas: ArquivoDoLocatario[] }> {
+/** Minutas de um locatário, da mais recente para a mais antiga. */
+export async function listarArquivosDoLocatario(locatarioId: number): Promise<ArquivoDoLocatario[]> {
   const { data, error } = await obterClienteServidor()
     .from("minutas_arquivos")
     .select("id, tenant_id, file_name, situacao, enviado_em, arquivada, arquivada_em, users!minutas_arquivos_enviado_por_fkey(name)")
     .eq("company_id", EMPRESA_ID)
     .eq("tenant_id", locatarioId)
+    .eq("arquivada", false)
     .order("enviado_em", { ascending: false })
     .order("id", { ascending: false });
   if (error) throw new Error("Não foi possível carregar as minutas.");
-  const todas = ((data ?? []) as unknown as LinhaBanco[]).map(paraArquivo);
-  return { ativas: todas.filter((a) => !a.arquivada), arquivadas: todas.filter((a) => a.arquivada) };
+  return ((data ?? []) as unknown as LinhaBanco[]).map(paraArquivo);
 }
 
 export type EntradaMinuta = { locatarioId: number; arquivo: File; usuarioId: number; papel: "admin" | "user" };
@@ -156,20 +156,19 @@ export async function anexarMinuta({ locatarioId, arquivo, usuarioId, papel }: E
   return situacao;
 }
 
-/** Arquiva ou restaura uma minuta. Não apaga nada: só muda a marcação. Quem chama confere se é administrador. */
-export async function definirArquivamento({ arquivoId, usuarioId, arquivar }: { arquivoId: number; usuarioId: number; arquivar: boolean }): Promise<number> {
+/** Exclui de vez uma minuta: registro e arquivo. Grava na auditoria os dados apagados. Quem chama confere se é administrador. */
+export async function excluirMinuta({ arquivoId, usuarioId }: { arquivoId: number; usuarioId: number }): Promise<number> {
   const db = obterClienteServidor();
-  const { data, error } = await db
-    .from("minutas_arquivos")
-    .update(arquivar ? { arquivada: true, arquivada_em: new Date().toISOString(), arquivada_por: usuarioId } : { arquivada: false, arquivada_em: null, arquivada_por: null })
-    .eq("company_id", EMPRESA_ID)
-    .eq("id", arquivoId)
-    .select("tenant_id")
-    .maybeSingle();
-  if (error) throw new Error("Não foi possível atualizar a minuta. Tente de novo.");
-  if (!data) throw new Error("Minuta não encontrada.");
-  await auditar(usuarioId, data.tenant_id, arquivar ? "minuta.arquivada" : "minuta.restaurada", { arquivoId });
-  return data.tenant_id;
+  const { data: linha, error: erroLeitura } = await db.from("minutas_arquivos").select("*").eq("company_id", EMPRESA_ID).eq("id", arquivoId).maybeSingle();
+  if (erroLeitura) throw new Error("Não foi possível carregar a minuta. Nada foi apagado.");
+  if (!linha) throw new Error("Minuta não encontrada.");
+
+  const { error } = await db.from("minutas_arquivos").delete().eq("company_id", EMPRESA_ID).eq("id", arquivoId);
+  if (error) throw new Error("Não foi possível excluir a minuta. Nada foi apagado.");
+  // O registro já saiu; se o arquivo não sair, fica só um arquivo solto no armazenamento (anotado na auditoria).
+  const { error: erroArquivo } = await db.storage.from(BUCKET).remove([linha.storage_key]);
+  await auditar(usuarioId, linha.tenant_id, "minuta.excluida", { dados: linha, arquivoRemovido: !erroArquivo });
+  return linha.tenant_id;
 }
 
 /** Bytes e nome do locatário para o download de uma minuta específica. Null se não existir. */

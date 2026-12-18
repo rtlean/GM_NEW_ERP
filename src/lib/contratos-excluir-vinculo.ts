@@ -1,12 +1,11 @@
 import "server-only";
 import { obterClienteServidor } from "./supabase/server";
-import { definirArquivamento, listarArquivosDoLocatario } from "./minutas";
 import { hojeSaoPaulo } from "./contratos-encerrar-regras";
 
 // Exclusão do vínculo locatário × locador × imóvel (decisão do dono, 11/12/2026). Por status, sem apagar nada:
 // 1) cobranças em aberto viram "cancelled"; cobranças pagas ficam como estão.
 // 2) contrato vira "ended" (encerrado) com data de fim de hoje.
-// 3) minutas do locatário são arquivadas, mas só se ele não tiver outro contrato ativo (minuta é do locatário, não do vínculo).
+// Minutas do locatário não mudam: o arquivamento deixou de existir (US-M.5, 18/12/2026).
 // Cada passo é repetível: se algo falhar no meio, rodar de novo completa o que faltou.
 // Toda consulta filtra company_id = 1.
 
@@ -52,20 +51,6 @@ export async function excluirVinculo({ contratoId, usuarioId, confirmouHistorico
       .eq("company_id", EMPRESA_ID)
       .eq("id", contratoId);
     if (error) throw new Error("Não foi possível encerrar o contrato. Tente de novo.");
-  }
-
-  const { count, error: erroOutros } = await db
-    .from("contracts")
-    .select("id", { count: "exact", head: true })
-    .eq("company_id", EMPRESA_ID)
-    .eq("tenant_id", contrato.tenant_id)
-    .eq("status", "active");
-  if (erroOutros) throw new Error("Não foi possível conferir outros contratos do locatário.");
-  if ((count ?? 0) === 0) {
-    const { ativas } = await listarArquivosDoLocatario(contrato.tenant_id);
-    for (const minuta of ativas) {
-      await definirArquivamento({ arquivoId: minuta.id, usuarioId, arquivar: true });
-    }
   }
 
   const evento = {

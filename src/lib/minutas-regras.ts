@@ -29,7 +29,7 @@ export function caminhoMinuta(empresaId: number, locatarioId: number, identifica
 
 export type ArquivoMinuta = { id: number; situacao: Exclude<Situacao, "sem-minuta">; enviadoEm: string };
 
-/** A situação do locatário vem da minuta mais recente (arquivadas não contam). */
+/** A situação do locatário vem da minuta mais recente. */
 export function minutaMaisRecente<T extends ArquivoMinuta>(arquivos: T[]): T | null {
   if (arquivos.length === 0) return null;
   return [...arquivos].sort((a, b) => (b.enviadoEm < a.enviadoEm ? -1 : b.enviadoEm > a.enviadoEm ? 1 : b.id - a.id))[0];

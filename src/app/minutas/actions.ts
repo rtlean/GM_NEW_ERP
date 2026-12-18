@@ -3,7 +3,7 @@
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { exigirAcesso, idUsuarioAtual, perfilAtual } from "@/lib/acesso";
-import { anexarMinuta, definirArquivamento } from "@/lib/minutas";
+import { anexarMinuta, excluirMinuta } from "@/lib/minutas";
 
 export type EstadoMinuta = { erro?: string } | undefined;
 
@@ -33,17 +33,22 @@ export async function anexarMinutaAction(_anterior: EstadoMinuta, formData: Form
   redirect(`/minutas?${destino.toString()}`);
 }
 
-/** Arquiva ou restaura uma minuta. Admin e operacional. Nada é apagado. */
-export async function alterarArquivamentoAction(formData: FormData): Promise<void> {
+/** Exclui de vez uma minuta (US-M.5). Só o administrador. */
+export async function excluirMinutaAction(_anterior: EstadoMinuta, formData: FormData): Promise<EstadoMinuta> {
   await exigirAcesso("minutas");
+  if ((await perfilAtual())?.role !== "admin") return { erro: "Só o administrador exclui minutas." };
   const usuarioId = await idUsuarioAtual();
-  if (!usuarioId) redirect("/login");
+  if (!usuarioId) return { erro: "Sua sessão expirou. Entre de novo." };
 
   const arquivoId = Number(formData.get("arquivoId"));
-  if (!Number.isInteger(arquivoId) || arquivoId <= 0) throw new Error("Minuta inválida.");
-  const arquivar = formData.get("acao") === "arquivar";
+  if (!Number.isInteger(arquivoId) || arquivoId <= 0) return { erro: "Minuta inválida." };
 
-  const locatarioId = await definirArquivamento({ arquivoId, usuarioId, arquivar });
+  let locatarioId: number;
+  try {
+    locatarioId = await excluirMinuta({ arquivoId, usuarioId });
+  } catch (erro) {
+    return { erro: erro instanceof Error ? erro.message : "Não foi possível excluir a minuta." };
+  }
   revalidatePath("/minutas");
-  redirect(`/minutas?id=${locatarioId}`);
+  redirect(`/minutas?id=${locatarioId}&salvo=excluida`);
 }

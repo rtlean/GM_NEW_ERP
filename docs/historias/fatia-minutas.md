@@ -86,3 +86,24 @@ Roteiro de teste:
 ## Atualização (10/12/2026)
 - Operacional abre a aba Minutas sem liberação do admin; anexa, baixa, arquiva/restaura e envia ao dono por e-mail.
 - "Enviar por e-mail" abre o programa de e-mail com assunto e texto prontos. O anexo é colocado à mão (o navegador não anexa arquivo). Envio automático pelo sistema continua fora da v1.
+
+## US-M.5 Excluir minuta (no lugar de Arquivar)
+**Como** dono **quero** excluir uma minuta **para** tirar de vez arquivos errados ou que não servem mais.
+
+Decisões do dono (18/12/2026):
+- O botão "Arquivar" vira "Excluir". Só o **administrador** vê e usa (a secretária não exclui, regra do projeto).
+- O arquivamento deixa de existir: sem seção "Arquivadas", sem "Restaurar", e "Excluir vínculo" do contrato não arquiva mais as minutas do locatário.
+- As 3 minutas que estavam arquivadas são apagadas (com confirmação à parte).
+
+Regras:
+- Confirmação com o nome do arquivo e aviso de que não há desfazer.
+- Apaga o registro (`minutas_arquivos`) e o arquivo no armazenamento (`contract-drafts`).
+- Auditoria `minuta.excluida` com todos os dados do registro apagado.
+- Se algo impedir, a mensagem aparece na tela (sem tela de erro genérica).
+
+Critérios:
+- Dado administrador, quando exclui uma minuta e confirma, então ela some da lista e o download dela deixa de funcionar.
+- Dado operacional, então o botão "Excluir" não aparece e o servidor recusa a exclusão.
+- Dado locatário com uma única minuta excluída, então a situação dele volta para "Sem minuta".
+
+Tamanho: P · Depende de: US-M.4

@@ -1,10 +1,10 @@
 import Link from "next/link";
-import { exigirAcesso } from "@/lib/acesso";
+import { exigirAcesso, perfilAtual } from "@/lib/acesso";
 import { mascararDocumento } from "@/lib/locadores";
 import { listarArquivosDoLocatario, listarMinutas, type ArquivoDoLocatario } from "@/lib/minutas";
 import { contarSituacoes, lerFiltroSituacao, ROTULO_SITUACAO, type FiltroSituacao, type Situacao } from "@/lib/minutas-regras";
 import { FormularioMinuta } from "@/components/minutas/FormularioMinuta";
-import { alterarArquivamentoAction } from "./actions";
+import { BotaoExcluirMinuta } from "@/components/minutas/BotaoExcluirMinuta";
 
 // Aba Minutas (docs/historias/fatia-minutas.md), no mesmo visual da tela de Locatários: lista à esquerda, minuta à direita.
 
@@ -38,7 +38,8 @@ export default async function PaginaMinutas({
   const contagem = contarSituacoes(todas.map((m) => m.situacao));
   const lista = filtro === "todas" ? todas : todas.filter((m) => m.situacao === filtro);
   const selecionado = lista.find((m) => m.locatarioId === Number(id)) ?? lista[0];
-  const minutasDoLocatario = selecionado ? await listarArquivosDoLocatario(selecionado.locatarioId) : { ativas: [], arquivadas: [] };
+  const minutasDoLocatario = selecionado ? await listarArquivosDoLocatario(selecionado.locatarioId) : [];
+  const ehAdmin = (await perfilAtual())?.role === "admin";
 
   const params = (extra: Record<string, string>) =>
     new URLSearchParams({ ...(busca ? { busca } : {}), ...(filtro !== "todas" ? { situacao: filtro } : {}), ...(soAtivos ? { ativos: "1" } : {}), ...extra });
@@ -55,7 +56,7 @@ export default async function PaginaMinutas({
 
       {salvo ? (
         <div role="status" className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-[#DDF0E7] px-4 py-3 font-semibold text-[#17533B]">
-          <span>{salvo === "preenchida" ? "Minuta preenchida guardada. Baixe e envie ao dono." : "Minuta anexada. Aguardando preenchimento."}</span>
+          <span>{salvo === "excluida" ? "Minuta excluída." : salvo === "preenchida" ? "Minuta preenchida guardada. Baixe e envie ao dono." : "Minuta anexada. Aguardando preenchimento."}</span>
           <Link href={link({ ...(selecionado ? { id: String(selecionado.locatarioId) } : {}) })} className="min-h-11 px-3 py-3 font-bold">
             Fechar
           </Link>
@@ -140,20 +141,11 @@ export default async function PaginaMinutas({
               <span className={`rounded-full px-3 py-1.5 text-[13px] font-bold ${COR[selecionado.situacao]}`}>{ROTULO_SITUACAO[selecionado.situacao]}</span>
             </div>
 
-            {minutasDoLocatario.ativas.length === 0 ? (
+            {minutasDoLocatario.length === 0 ? (
               <p className="rounded-xl bg-[#F6F8FC] p-3.5 text-[#4F5B72]">Nenhuma minuta anexada para este locatário.</p>
             ) : (
-              <ListaMinutas arquivos={minutasDoLocatario.ativas} />
+              <ListaMinutas arquivos={minutasDoLocatario} podeExcluir={ehAdmin} />
             )}
-
-            {minutasDoLocatario.arquivadas.length > 0 ? (
-              <details className="rounded-xl border border-[#E8ECF3] p-3.5">
-                <summary className="cursor-pointer font-semibold text-[#4F5B72]">Arquivadas ({minutasDoLocatario.arquivadas.length})</summary>
-                <div className="mt-3">
-                  <ListaMinutas arquivos={minutasDoLocatario.arquivadas} arquivadas />
-                </div>
-              </details>
-            ) : null}
 
             <FormularioMinuta
               key={selecionado.locatarioId}
@@ -167,7 +159,7 @@ export default async function PaginaMinutas({
   );
 }
 
-function ListaMinutas({ arquivos, arquivadas = false }: { arquivos: ArquivoDoLocatario[]; arquivadas?: boolean }) {
+function ListaMinutas({ arquivos, podeExcluir }: { arquivos: ArquivoDoLocatario[]; podeExcluir: boolean }) {
   return (
     <ul className="flex flex-col gap-2">
       {arquivos.map((a) => (
@@ -183,24 +175,13 @@ function ListaMinutas({ arquivos, arquivadas = false }: { arquivos: ArquivoDoLoc
             <a href={`/api/minutas/arquivo/${a.id}`} className="flex min-h-11 items-center rounded-[10px] border border-[#A9B4C6] px-4 font-semibold text-[#002356]">
               Baixar
             </a>
-            {arquivadas ? null : (
-              <a
-                href={`mailto:?subject=${encodeURIComponent(`Minuta: ${a.nome}`)}&body=${encodeURIComponent("Segue a minuta preenchida. Anexe o arquivo baixado antes de enviar.")}`}
-                className="flex min-h-11 items-center rounded-[10px] border border-[#A9B4C6] px-4 font-semibold text-[#002356]"
-              >
-                Enviar por e-mail
-              </a>
-            )}
-            <form action={alterarArquivamentoAction}>
-              <input type="hidden" name="arquivoId" value={a.id} />
-              <button
-                name="acao"
-                value={arquivadas ? "restaurar" : "arquivar"}
-                className="min-h-11 rounded-[10px] border border-[#A9B4C6] px-4 font-semibold text-[#002356]"
-              >
-                {arquivadas ? "Restaurar" : "Arquivar"}
-              </button>
-            </form>
+            <a
+              href={`mailto:?subject=${encodeURIComponent(`Minuta: ${a.nome}`)}&body=${encodeURIComponent("Segue a minuta preenchida. Anexe o arquivo baixado antes de enviar.")}`}
+              className="flex min-h-11 items-center rounded-[10px] border border-[#A9B4C6] px-4 font-semibold text-[#002356]"
+            >
+              Enviar por e-mail
+            </a>
+            {podeExcluir ? <BotaoExcluirMinuta arquivoId={a.id} nome={a.nome} /> : null}
           </span>
         </li>
       ))}
