@@ -202,3 +202,17 @@ describe("documento do locatário nas linhas do relatório", () => {
     expect(montarRateio(c, 1, []).inquilinoDocumento).toBe("52998224725");
   });
 });
+
+describe("crédito do locador (US-4.11)", () => {
+  it("soma no total arrecadado e o líquido fica igual ao da conta antiga (crédito como despesa negativa)", () => {
+    const linhas = [montarLinhaLocatario(cobranca({ aluguelCentavos: 100000, pagoCentavos: 100000 }), 1, 1000, [])];
+    const novo = resumoRelatorio(linhas, [], 5000, 20000);
+    const antigo = resumoRelatorio(linhas, [], 5000 - 20000);
+    expect(novo.totalCreditosDoLocador).toBe(20000);
+    expect(novo.totalArrecadado).toBe(120000);
+    expect(novo.totalDespesasDoLocador).toBe(5000);
+    expect(novo.totalAPagar).toBe(antigo.totalAPagar);
+    expect(novo.totalTaxas).toBe(10000);
+  });
+});
+

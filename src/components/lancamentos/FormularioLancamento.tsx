@@ -8,7 +8,7 @@ import { reaisParaCentavos } from "@/lib/cadastro-imovel";
 import { completarValor, mascararValor } from "@/lib/dinheiro";
 
 export type OpcaoImovel = { id: number; rotulo: string };
-export type OpcaoCategoria = { id: number; nome: string };
+export type OpcaoCategoria = { id: number; nome: string; credito: boolean };
 export type DadosEdicao = {
   id: number;
   categoriaId: number;
@@ -39,6 +39,8 @@ export function FormularioLancamento({ ownerId, competencia, nomeLocador, imovei
   const [estado, acao, enviando] = useActionState<EstadoLancamento, FormData>(gravarLancamentoAction, undefined);
   const [imovelId, setImovelId] = useState<number | null>(edicao?.imovelId ?? null);
   const [valor, setValor] = useState(edicao?.valor ?? "");
+  const [tipo, setTipo] = useState<"despesa" | "credito">(edicao?.tipo ?? "despesa");
+  const categoriasDoTipo = categorias.filter((c) => c.credito === (tipo === "credito"));
   const convertido = reaisParaCentavos(valor);
   const erros = estado?.erros ?? {};
 
@@ -77,9 +79,9 @@ export function FormularioLancamento({ ownerId, competencia, nomeLocador, imovei
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <label className="flex flex-col gap-1 font-semibold">
           Categoria
-          <select name="categoriaId" defaultValue={edicao?.categoriaId ?? ""} required className={campo}>
+          <select key={tipo} name="categoriaId" defaultValue={categoriasDoTipo.some((c) => c.id === edicao?.categoriaId) ? edicao?.categoriaId : ""} required className={campo}>
             <option value="" disabled>Escolha</option>
-            {categorias.map((c) => (
+            {categoriasDoTipo.map((c) => (
               <option key={c.id} value={c.id}>{c.nome}</option>
             ))}
           </select>
@@ -105,11 +107,11 @@ export function FormularioLancamento({ ownerId, competencia, nomeLocador, imovei
         </label>
         <label className="flex flex-col gap-1 font-semibold">
           Tipo
-          <select name="tipo" defaultValue={edicao?.tipo ?? "despesa"} className={campo}>
+          <select name="tipo" value={tipo} onChange={(e) => setTipo(e.target.value === "credito" ? "credito" : "despesa")} className={campo}>
             <option value="despesa">Despesa</option>
             <option value="credito">Crédito</option>
           </select>
-          <span className="text-[12px] font-normal text-muted">Crédito reduz a cobrança do mês escolhido (locatário) ou aumenta o repasse (locador).</span>
+          <span className="text-[12px] font-normal text-muted">Crédito reduz a cobrança do mês escolhido (locatário) ou entra em “Créditos da competência” no relatório (locador).</span>
         </label>
       </div>
 
@@ -130,7 +132,7 @@ export function FormularioLancamento({ ownerId, competencia, nomeLocador, imovei
 
       <div className="flex flex-wrap gap-2">
         <button type="submit" disabled={enviando} className="min-h-11 rounded-[10px] bg-navy px-5 text-[14px] font-bold text-white disabled:opacity-60">
-          {enviando ? "Salvando..." : edicao ? "Salvar alterações" : "Lançar despesa"}
+          {enviando ? "Salvando..." : edicao ? "Salvar alterações" : tipo === "credito" ? "Lançar crédito" : "Lançar despesa"}
         </button>
         {edicao ? (
           <Link href={linkCancelar} className="flex min-h-11 items-center rounded-[10px] border border-[#A9B4C6] bg-white px-4 text-[14px] font-medium text-[#0E1B33]">
