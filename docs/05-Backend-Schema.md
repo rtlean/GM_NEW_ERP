@@ -26,6 +26,8 @@ O sistema antigo **continua em uso** sobre essas tabelas. Consequências:
 
 Cobranças do mês (US-4.1, sem migração): `monthly_entries` recebe uma linha por contrato ativo e competência (`status` `open`, `rent_cents`, `pending_cents`, `due_date` dia 10). Já existem linhas de 2026-09 a 2026-11 do sistema antigo; a geração não as altera. Trava única por contrato + competência já existe (`monthly_entries_contract_competence_uq`); a geração ignora duplicata sem erro.
 
+Taxa por imóvel (US-4.10): `contracts.admin_fee_percent_basis_points` vazio = segue a taxa do locador (`owners`); preenchido = taxa própria do imóvel, 0 = não cobra. O relatório e o repasse calculam a taxa linha a linha com ela. Migração só de dados `20261218150000` (aprovação à parte).
+
 Repasse manual (US-4.8): grava em `owner_repasses` com `admin_fee_cents` (migração aditiva `20261120160000`). Base do repasse é o total arrecadado no mês (aluguel pago + pintura + água, luz, limpeza + multas, mesma conta do PDF, função `resumoRelatorio`); a taxa incide só sobre o aluguel pago. Despesas de `monthly_expense_items` com `charged_to = owner`. Os 51 repasses antigos de out/nov 2026 não são alterados.
 Repasse nunca é apagado: corrige-se com `cancelled_at`, `cancelled_by` e `cancel_reason` (migração `20261216090000`). O índice único parcial `owner_repasses_ativo_unico` (empresa + locador + competência, só não cancelados) impede repasse em dobro; o servidor traduz o erro `23505` em "Este locador já tem repasse nesta competência". Consultas de repasse sempre filtram `cancelled_at is null`. O registro em dobro de 14/12/2026 (id 9, locador 19) está cancelado; vale o id 8.
 

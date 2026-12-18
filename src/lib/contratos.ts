@@ -3,7 +3,8 @@ import { obterClienteServidor } from "./supabase/server";
 import { imoveisPorIds, listarImoveisParaSelecao, type ImovelParaSelecao } from "./imoveis";
 import { listarLocadoresParaPainel } from "./locadores";
 import { listarLocatariosParaPainel } from "./locatarios";
-import type { DadosContrato } from "./contratos-regras";
+import { taxaParaGravar, type DadosContrato } from "./contratos-regras";
+import { buscarLocadorParaEdicao } from "./locadores-cadastro";
 import { aluguelNoMesPorContrato } from "./contratos-aluguel";
 import { competenciaAtual } from "./contratos-aluguel-regras";
 
@@ -190,6 +191,9 @@ export async function criarContrato(entrada: EntradaCriarContrato): Promise<Resu
   // Renovação: o mesmo locatário já tem contrato ativo neste imóvel. O anterior termina no início do novo.
   const anteriores = ativos ?? [];
   const inicioTimestamp = `${dados.inicio}T00:00:00-03:00`;
+  const locador = await buscarLocadorParaEdicao(entrada.locadorId);
+  if (!locador) return { ok: false, erro: "Locador não encontrado." };
+  const bpsDoContrato = taxaParaGravar(true, dados.taxaBps, locador.admin_fee_percent_basis_points);
   for (const anterior of anteriores) {
     const { error } = await cliente
       .from("contracts")
@@ -211,7 +215,7 @@ export async function criarContrato(entrada: EntradaCriarContrato): Promise<Resu
       due_day: dados.dueDay,
       adjustment_index: dados.indice,
       guarantee_type: dados.garantia,
-      admin_fee_percent_basis_points: dados.taxaBps,
+      admin_fee_percent_basis_points: bpsDoContrato,
       status: "active",
     })
     .select("id")
@@ -266,13 +270,21 @@ export async function listarContratosParaReajuste(): Promise<
 
 /** Nome do locatário de cada imóvel com contrato ativo. Imóvel sem contrato ativo fica fora do mapa. */
 export async function locatarioAtivoPorImovel(imovelIds: number[]): Promise<Map<number, string>> {
-  const mapa = new Map<number, string>();
+  const contratos = await contratoAtivoPorImovel(imovelIds);
+  return new Map([...contratos].map(([imovelId, c]) => [imovelId, c.locatario]));
+}
+
+export type ContratoDoImovel = { contratoId: number; locatario: string; taxaBps: number | null };
+
+/** Contrato ativo de cada imóvel: locatário e taxa própria (null = segue o locador). US-4.10. */
+export async function contratoAtivoPorImovel(imovelIds: number[]): Promise<Map<number, ContratoDoImovel>> {
+  const mapa = new Map<number, ContratoDoImovel>();
   if (imovelIds.length === 0) return mapa;
   const db = obterClienteServidor();
 
   const { data: contratos, error } = await db
     .from("contracts")
-    .select("property_id, tenant_id")
+    .select("id, property_id, tenant_id, admin_fee_percent_basis_points")
     .eq("company_id", EMPRESA_ID)
     .eq("status", "active")
     .in("property_id", imovelIds);
@@ -290,7 +302,7 @@ export async function locatarioAtivoPorImovel(imovelIds: number[]): Promise<Map<
   const nomes = new Map((locatarios ?? []).map((l) => [l.id, l.full_name]));
   for (const c of contratos ?? []) {
     const nome = nomes.get(c.tenant_id);
-    if (nome) mapa.set(c.property_id, nome);
+    if (nome) mapa.set(c.property_id, { contratoId: c.id, locatario: nome, taxaBps: c.admin_fee_percent_basis_points });
   }
   return mapa;
 }
@@ -311,5 +323,53 @@ export async function definirContratoNoRelatorio({ contratoId, incluir, usuarioI
     entity_id: contratoId,
     action: "contract.report_inclusion_changed",
     metadata: JSON.stringify({ incluirNoRelatorio: incluir }),
+  });
+}
+
+/** Taxa própria de cada contrato (null = segue o locador). Inclui contratos encerrados que ainda têm cobrança no mês. US-4.10. */
+export async function taxaPorContrato(contratoIds: number[]): Promise<Map<number, number | null>> {
+  if (contratoIds.length === 0) return new Map();
+  const { data, error } = await obterClienteServidor()
+    .from("contracts")
+    .select("id, admin_fee_percent_basis_points")
+    .eq("company_id", EMPRESA_ID)
+    .in("id", contratoIds);
+  if (error) throw new Error("Não foi possível carregar a taxa dos contratos.");
+  return new Map((data ?? []).map((c) => [c.id, c.admin_fee_percent_basis_points]));
+}
+
+/** Grava a taxa do contrato e registra na auditoria. A taxa do locador vem do banco, não da tela. US-4.10. */
+export async function definirTaxaDoContrato({ contratoId, cobra, bps, usuarioId }: { contratoId: number; cobra: boolean; bps: number; usuarioId: number }): Promise<void> {
+  const db = obterClienteServidor();
+  const { data: antes, error: erroAntes } = await db
+    .from("contracts")
+    .select("admin_fee_percent_basis_points, property_id")
+    .eq("company_id", EMPRESA_ID)
+    .eq("id", contratoId)
+    .maybeSingle();
+  if (erroAntes || !antes) throw new Error("Contrato não encontrado.");
+  const { data: imovel, error: erroImovel } = await db
+    .from("properties")
+    .select("owner_id")
+    .eq("company_id", EMPRESA_ID)
+    .eq("id", antes.property_id)
+    .maybeSingle();
+  const locador = imovel?.owner_id ? await buscarLocadorParaEdicao(imovel.owner_id) : null;
+  if (erroImovel || !locador) throw new Error("Locador do imóvel não encontrado.");
+  const taxaBps = taxaParaGravar(cobra, bps, locador.admin_fee_percent_basis_points);
+
+  const { error } = await db
+    .from("contracts")
+    .update({ admin_fee_percent_basis_points: taxaBps })
+    .eq("company_id", EMPRESA_ID)
+    .eq("id", contratoId);
+  if (error) throw new Error("Não foi possível salvar a taxa do contrato.");
+  await db.from("audit_events").insert({
+    company_id: EMPRESA_ID,
+    user_id: usuarioId,
+    entity: "contract",
+    entity_id: contratoId,
+    action: "contract.admin_fee_changed",
+    metadata: JSON.stringify({ antes: antes.admin_fee_percent_basis_points, depois: taxaBps }),
   });
 }

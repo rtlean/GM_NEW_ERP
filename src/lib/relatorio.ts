@@ -3,7 +3,7 @@ import { buscarLocadorParaEdicao } from "./locadores-cadastro";
 import { cobrancasDoLocadorNaCompetencia } from "./cobrancas";
 import { listarContatosDeLocatarios } from "./locatarios";
 import { imoveisPorIds, listarImoveisDoLocador } from "./imoveis";
-import { listarContratosAtivosNaCompetencia } from "./contratos";
+import { listarContratosAtivosNaCompetencia, taxaPorContrato } from "./contratos";
 import { listarLancamentos } from "./lancamentos";
 import { obterClienteServidor } from "./supabase/server";
 import { buscarFechamentoAberto } from "./fechamento-guarda";
@@ -103,7 +103,11 @@ async function calcularMes(ownerId: number, competencia: string, taxaBps: number
   );
   const tenantIds = [...new Set(cobrancas.map((c) => c.tenantId).filter((id): id is number => id !== null))];
   const propertyIds = [...new Set(cobrancas.map((c) => c.propertyId).filter((id): id is number => id !== null))];
-  const [inquilinos, imoveis] = await Promise.all([listarContatosDeLocatarios(tenantIds), imoveisPorIds(propertyIds)]);
+  const [inquilinos, imoveis, taxasDosContratos] = await Promise.all([
+    listarContatosDeLocatarios(tenantIds),
+    imoveisPorIds(propertyIds),
+    taxaPorContrato([...new Set(cobrancas.map((c) => c.contratoId))]),
+  ]);
 
   // Despesas: cobradas do inquilino entram no rateio e nas colunas do quadro; as do locador descontam o repasse.
   const despesas: DespesaRelatorio[] = lancamentos.filter((l) => l.cobrarDe === "owner" || l.imovelId === null || !imoveisFora.has(l.imovelId)).map((l) => ({
@@ -135,7 +139,8 @@ async function calcularMes(ownerId: number, competencia: string, taxaBps: number
     };
   });
 
-  const linhas = coberturas.map((c, i) => montarLinhaLocatario(c, i + 1, taxaBps, despesas));
+  // US-4.10: taxa própria do contrato (0 = não cobra); vazia segue a do locador.
+  const linhas = coberturas.map((c, i) => montarLinhaLocatario(c, i + 1, taxasDosContratos.get(c.contratoId) ?? taxaBps, despesas));
   const rateio = coberturas.map((c, i) => montarRateio(c, i + 1, despesas));
   return {
     linhas,

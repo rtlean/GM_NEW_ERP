@@ -72,6 +72,8 @@ export type LinhaLocatario = {
   pendenciaCentavos: number;
   dataPagamento: string | null;
   taxaCentavos: number;
+  /** Taxa aplicada na linha (US-4.10). Ausente nos relatórios fechados antes dela. */
+  taxaBps?: number;
   pagoAluguelCentavos: number;
   valorTotalCentavos: number;
   totalCentavos: number;
@@ -99,6 +101,7 @@ export function montarLinhaLocatario(c: CobrancaRelatorio, numero: number, taxaB
     pendenciaCentavos: c.pendenciaCentavos,
     dataPagamento: c.dataPagamento,
     taxaCentavos: taxa,
+    taxaBps,
     pagoAluguelCentavos: pagoAluguel,
     valorTotalCentavos: c.pagoCentavos,
     totalCentavos: c.pagoCentavos - taxa,

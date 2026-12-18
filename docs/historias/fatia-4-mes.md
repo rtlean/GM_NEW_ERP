@@ -122,3 +122,32 @@ Tamanho: M · Depende de: US-4.1 (entregue)
   - **Falta e-mail ou WhatsApp** = inquilino sem e-mail e sem WhatsApp preenchidos. Bloqueia.
 - O servidor refaz a checagem: um contrato bloqueado não é gerado mesmo que a tela seja alterada.
 - Roteiro de teste manual: (1) abrir Faturamento no mês atual e conferir linhas e totais; (2) desmarcar uma linha e ver o total mudar; (3) tentar marcar um contrato sem e-mail e sem WhatsApp (deve estar bloqueado); (4) gerar, conferir em Cobrança e gerar de novo (não pode duplicar).
+
+## US-4.10 Taxa de administração por imóvel (contrato)
+**Como** dono **quero** marcar, para cada imóvel alugado do locador, se cobro a taxa de administração e qual percentual **para** atender locatários que não pagam taxa ou pagam taxa diferente da do locador.
+
+Decisões do dono (18/12/2026):
+- A taxa é **por imóvel (contrato)**, não por locatário. Um locatário com dois imóveis pode ter taxa em um e não no outro.
+- O valor é **percentual**.
+- Os contratos **acompanham a taxa do locador**. Só quem tem taxa diferente guarda um percentual próprio, e é esse percentual que vai para o relatório mensal.
+- Só o **administrador** altera. A secretária vê a taxa, mas não muda.
+
+Regras:
+- No contrato, a taxa vazia significa "segue a do locador". Um percentual guardado é a taxa própria do imóvel; 0% é "não cobra taxa".
+- Tela Locadores → locador → "Imóveis deste locador": cada imóvel com contrato ativo mostra "Cobra taxa de administração" (sim/não) e "Taxa (%)". Ao salvar: não cobra → 0%; cobra com a mesma taxa do locador → vazio (volta a seguir o locador); cobra com outra taxa → taxa própria.
+- Imóvel com taxa própria mostra a etiqueta "Taxa própria: X%" ou "Sem taxa".
+- Relatório mensal, repasse e painel calculam a taxa linha a linha com a taxa de cada contrato. A fórmula continua a da US-4.5.
+- Mês fechado e repasse liberado não mudam (guardam os números do fechamento).
+- No PDF, quando algum imóvel tem taxa diferente do locador, o resumo mostra "Taxa de administração (varia por imóvel)".
+- Novo contrato: se a taxa escolhida for igual à do locador, o contrato fica vazio (segue o locador).
+- Cada alteração grava evento de auditoria `contract.admin_fee_changed`.
+- Migração de dados (aprovação à parte): os contratos cuja taxa é igual à do locador passam a ficar vazios, para acompanhar o locador. Sem mudança de estrutura no banco.
+
+Critérios:
+- Dado locador com 10% e imóvel marcado "não cobra", quando o aluguel de R$ 1.000,00 é pago, então a taxa da linha é R$ 0,00.
+- Dado locador com 10% e imóvel com 8%, quando o aluguel de R$ 1.000,00 é pago, então a taxa da linha é R$ 80,00 e as outras linhas seguem 10%.
+- Dado imóvel que segue o locador e o locador muda de 10% para 12%, então o próximo relatório aberto usa 12% nesse imóvel.
+- Dado usuário operacional, quando abre o locador, então vê a taxa mas não consegue alterá-la (o servidor também recusa).
+- Dado mês já fechado, quando a taxa de um imóvel muda, então o relatório fechado continua igual.
+
+Tamanho: M · Depende de: US-4.5, US-4.8
