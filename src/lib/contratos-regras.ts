@@ -95,3 +95,12 @@ export function validarContrato(entrada: EntradaContrato): ResultadoContrato {
     dados: { rentCents, dueDay, inicio, fim: fim || null, indice: indice || null, garantia: garantia || null, taxaBps },
   };
 }
+
+/**
+ * O que gravar na taxa do contrato (US-4.10). Vazio (null) = segue a taxa do locador e acompanha quando ela muda.
+ * Não cobra = 0%. Taxa igual à do locador volta a seguir o locador.
+ */
+export function taxaParaGravar(cobra: boolean, bps: number, bpsLocador: number): number | null {
+  if (!cobra) return 0;
+  return bps === bpsLocador ? null : bps;
+}

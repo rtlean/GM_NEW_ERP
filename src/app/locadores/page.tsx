@@ -1,14 +1,15 @@
 import { BuscaNaLista } from "@/components/busca/BuscaNaLista";
 import Link from "next/link";
-import { exigirAcesso } from "@/lib/acesso";
+import { exigirAcesso, perfilAtual } from "@/lib/acesso";
 import { formatarReais } from "@/lib/dinheiro";
 import { paraFormulario, ROTULO_FORMA_DE_REPASSE, type EntradaLocador } from "@/lib/cadastro-locador";
 import { buscarLocadorParaEdicao } from "@/lib/locadores-cadastro";
 import { listarImoveisDoLocador } from "@/lib/imoveis";
-import { locatarioAtivoPorImovel } from "@/lib/contratos";
+import { contratoAtivoPorImovel } from "@/lib/contratos";
 import { listarLocadores } from "@/lib/locadores";
 import { FormularioLocador } from "@/components/locadores/FormularioLocador";
 import { BotaoExcluirDefinitivo } from "@/components/exclusao/BotaoExcluirDefinitivo";
+import { TaxaDoImovel } from "@/components/locadores/TaxaDoImovel";
 
 // Tela de Locadores no layout do design: painel de cadastro acima, lista à esquerda, detalhe à direita.
 
@@ -28,7 +29,8 @@ export default async function PaginaLocadores({
 
   const dados = selecionado ? await buscarLocadorParaEdicao(selecionado.id) : null;
   const imoveis = selecionado ? await listarImoveisDoLocador(selecionado.id) : [];
-  const locatarioPorImovel = await locatarioAtivoPorImovel(imoveis.map((i) => i.id));
+  const contratoPorImovel = await contratoAtivoPorImovel(imoveis.map((i) => i.id));
+  const ehAdmin = (await perfilAtual())?.role === "admin";
   const formulario: EntradaLocador | null = novo
     ? paraFormulario({})
     : editar && dados
@@ -121,15 +123,23 @@ export default async function PaginaLocadores({
             {imoveis.length === 0 ? (
               <p className="font-semibold text-[#7A4A00]">Nenhum imóvel cadastrado para este locador.</p>
             ) : (
-              imoveis.map((i) => (
-                <div key={i.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-[#F6F8FC] p-3.5">
-                  <span className="flex flex-col">
-                    <strong>{i.tipo ?? "Tipo não informado"}</strong>
-                    <span className="text-[#4F5B72]">{locatarioPorImovel.get(i.id) ? `Locatário: ${locatarioPorImovel.get(i.id)}` : "Sem locatário ativo"}</span>
-                  </span>
-                  <strong className="tabular-nums">{formatarReais(i.aluguelCentavos)}</strong>
-                </div>
-              ))
+              imoveis.map((i) => {
+                const contrato = contratoPorImovel.get(i.id);
+                return (
+                  <div key={i.id} className="flex flex-col gap-2 rounded-xl bg-[#F6F8FC] p-3.5">
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <span className="flex flex-col">
+                        <strong>{i.tipo ?? "Tipo não informado"}</strong>
+                        <span className="text-[#4F5B72]">{contrato ? `Locatário: ${contrato.locatario}` : "Sem locatário ativo"}</span>
+                      </span>
+                      <strong className="tabular-nums">{formatarReais(i.aluguelCentavos)}</strong>
+                    </div>
+                    {contrato ? (
+                      <TaxaDoImovel contratoId={contrato.contratoId} taxaBps={contrato.taxaBps} taxaLocadorBps={dados.admin_fee_percent_basis_points} podeEditar={ehAdmin} />
+                    ) : null}
+                  </div>
+                );
+              })
             )}
           </section>
         ) : null}

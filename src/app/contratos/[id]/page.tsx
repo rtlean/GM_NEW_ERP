@@ -88,7 +88,7 @@ export default async function PaginaContrato({
             <dt className="text-muted">Fim</dt>
             <dd>{contrato.fim ? dataCurta(contrato.fim) : "Sem data"}</dd>
             <dt className="text-muted">Taxa</dt>
-            <dd>{contrato.taxaPercentual != null ? `${contrato.taxaPercentual}%` : "Não definida"}</dd>
+            <dd>{contrato.taxaPercentual != null ? `${contrato.taxaPercentual}%` : "Segue a do locador"}</dd>
           </dl>
         </section>
 

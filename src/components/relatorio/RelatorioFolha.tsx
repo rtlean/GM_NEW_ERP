@@ -117,7 +117,7 @@ export function RelatorioFolha({ r }: { r: RelatorioLocador }) {
             />
             <div className="lista-campos">
               <Campo rotulo="Total de despesa do mês" valor={dinheiro(r.resumo.totalDespesasDoLocador)} />
-              <Campo rotulo={`Taxa de administração (${(r.taxaBps / 100).toFixed(2).replace(".", ",")}%)`} valor={dinheiro(r.resumo.totalTaxas)} />
+              <Campo rotulo={r.linhas.some((l) => l.taxaBps !== undefined && l.taxaBps !== r.taxaBps) ? "Taxa de administração (varia por imóvel)" : `Taxa de administração (${(r.taxaBps / 100).toFixed(2).replace(".", ",")}%)`} valor={dinheiro(r.resumo.totalTaxas)} />
               <Campo rotulo="Valor líquido a repassar" valor={dinheiro(r.resumo.totalAPagar)} />
               <Campo rotulo="Data do repasse" valor={data(r.repasseLiberadoEm)} />
             </div>

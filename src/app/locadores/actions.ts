@@ -2,7 +2,9 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { exigirAcesso } from "@/lib/acesso";
+import { exigirAcesso, idUsuarioAtual, perfilAtual } from "@/lib/acesso";
+import { percentualParaBps } from "@/lib/contratos-regras";
+import { definirTaxaDoContrato } from "@/lib/contratos";
 import { validarLocador, type EntradaLocador } from "@/lib/cadastro-locador";
 import { buscarLocadorPorDocumento, salvarLocador } from "@/lib/locadores-cadastro";
 
@@ -57,3 +59,23 @@ export async function salvarLocadorAction(_anterior: EstadoLocador | undefined, 
   revalidatePath("/locadores");
   redirect(`/locadores?id=${gravadoId}&salvo=${id ? "editado" : "criado"}`);
 }
+
+/** US-4.10: cobra ou não a taxa de administração do imóvel e qual percentual. Só o administrador. */
+export async function salvarTaxaDoContratoAction(contratoId: number, cobra: boolean, taxa: string): Promise<{ erro?: string } | undefined> {
+  await exigirAcesso("locadores");
+  if ((await perfilAtual())?.role !== "admin") return { erro: "Só o administrador altera a taxa." };
+  const usuarioId = await idUsuarioAtual();
+  if (!usuarioId) return { erro: "Sua sessão expirou. Entre de novo." };
+  const lida = cobra ? percentualParaBps(taxa) : { ok: true as const, bps: 0 };
+  if (!lida.ok) return { erro: lida.erro };
+  try {
+    await definirTaxaDoContrato({ contratoId, cobra, bps: lida.bps, usuarioId });
+  } catch (erro) {
+    return { erro: erro instanceof Error ? erro.message : "Não foi possível salvar." };
+  }
+  revalidatePath("/locadores");
+  revalidatePath("/relatorio");
+  revalidatePath("/repasses");
+  return undefined;
+}
+

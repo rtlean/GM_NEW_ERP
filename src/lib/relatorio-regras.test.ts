@@ -59,6 +59,16 @@ describe("montarLinhaLocatario", () => {
     expect(l.totalCentavos).toBe(90000);
     expect(l.boletoCentavos).toBe(102000);
   });
+  it("US-4.10: imóvel sem taxa e imóvel com 8% no mesmo locador de 10%", () => {
+    const linhas = [
+      montarLinhaLocatario(cobranca(), 1, 0, []),
+      montarLinhaLocatario(cobranca({ contratoId: 2 }), 2, 800, []),
+      montarLinhaLocatario(cobranca({ contratoId: 3 }), 3, 1000, []),
+    ];
+    expect(linhas.map((l) => l.taxaCentavos)).toEqual([0, 8000, 10000]);
+    expect(linhas.map((l) => l.taxaBps)).toEqual([0, 800, 1000]);
+    expect(resumoRelatorio(linhas, [], 0).totalTaxas).toBe(18000);
+  });
 });
 
 describe("montarRateio", () => {
