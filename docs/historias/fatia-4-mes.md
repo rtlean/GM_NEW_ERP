@@ -151,3 +151,27 @@ Critérios:
 - Dado mês já fechado, quando a taxa de um imóvel muda, então o relatório fechado continua igual.
 
 Tamanho: M · Depende de: US-4.5, US-4.8
+
+## US-4.11 Crédito do locador no Resumo Final
+**Como** secretária **quero** lançar um crédito do locador com categoria própria **para** que ele apareça no relatório mensal como crédito, e não como despesa negativa.
+
+Decisões do dono (18/12/2026):
+- Continua no campo "Tipo" da tela Lançamentos (Despesa/Crédito), sem formulário separado.
+- Categorias de crédito: Reembolso, Devolução de caução, Ajuste de repasse, Outros créditos (gravadas em `controles_conta` com `tipo = 'credito'`, sem tela de cadastro).
+- O relatório mostra o detalhe dos créditos (descrição, data, valor) e a linha "Créditos da competência" no Resumo Final, somando ao "TOTAL GERAL ARRECADADO NO MÊS".
+- Crédito do locatário continua como está (abate a cobrança do inquilino).
+
+Regras:
+- Tipo "Crédito" mostra só categorias de crédito; "Despesa", só as de despesa.
+- Crédito do locador (Cobrar de = Locador, valor negativo no banco) sai da tabela "Despesa do mês" e do "Total de despesa do mês".
+- Total geral arrecadado = aluguel pago + pintura + água, luz, limpeza + multas + créditos do locador.
+- Valor líquido a repassar = total arrecadado − taxa − despesas do locador. O resultado é igual ao de antes (o crédito já aumentava o repasse).
+- A taxa de administração não incide sobre o crédito.
+- Mês fechado e repasse liberado não mudam (guardam a foto do fechamento).
+
+Critérios:
+- Dado crédito do locador de R$ 200,00 e despesa de R$ 50,00, então "Despesa do mês" lista só a despesa (R$ 50,00), "Créditos da competência" mostra R$ 200,00 e o total arrecadado sobe R$ 200,00.
+- Dado o mesmo mês, então o valor líquido a repassar é igual ao calculado antes desta história.
+- Dado Tipo = Crédito, então a lista de categorias mostra só as 4 categorias de crédito.
+
+Tamanho: P · Depende de: US-4.4, US-5.1
