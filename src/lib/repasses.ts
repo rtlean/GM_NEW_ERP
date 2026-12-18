@@ -45,7 +45,7 @@ export async function listarRepasses(competencia: string): Promise<LinhaRepasse[
         liberadoCentavos: feito?.valor ?? null,
       };
     })
-    // Crédito do locador deixa despesa negativa: também mostra o locador com movimento.
+    // Crédito do locador entra no recebido (US-4.11): locador só com crédito também aparece.
     .filter((l) => l.recebidoCentavos > 0 || l.despesasCentavos !== 0 || l.liberadoEm !== null)
     .sort((a, b) => a.nome.localeCompare(b.nome));
 }

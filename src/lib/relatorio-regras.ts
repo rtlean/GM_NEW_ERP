@@ -157,21 +157,23 @@ export type ResumoRelatorio = {
   totalBoleto: number;
   totalTaxas: number;
   totalDespesasDoLocador: number;
-  /** Aluguel pago + pintura + água, luz, limpeza e multas. É a base do repasse. */
+  /** Créditos do locador lançados na competência (US-4.11). Ausente nos relatórios fechados antes dela. */
+  totalCreditosDoLocador?: number;
+  /** Aluguel pago + pintura + água, luz, limpeza, multas e créditos do locador. É a base do repasse. */
   totalArrecadado: number;
   totalPagoAluguel: number;
   totalAPagar: number;
 };
 
 /** Totais do locador. O repasse parte do total arrecadado; a taxa incide só sobre o aluguel pago. */
-export function resumoRelatorio(linhas: LinhaLocatario[], rateio: LinhaRateio[], despesasDoLocador: number): ResumoRelatorio {
+export function resumoRelatorio(linhas: LinhaLocatario[], rateio: LinhaRateio[], despesasDoLocador: number, creditosDoLocador = 0): ResumoRelatorio {
   const previsto = linhas.reduce((s, l) => s + l.aluguelCentavos, 0);
   const recebido = linhas.reduce((s, l) => s + l.valorTotalCentavos, 0);
   const pagoAluguel = linhas.reduce((s, l) => s + l.pagoAluguelCentavos, 0);
   const pintura = linhas.reduce((s, l) => s + l.pinturaCentavos, 0);
   const multas = linhas.reduce((s, l) => s + (l.boletoCentavos - l.aluguelCentavos), 0);
   const rateioCobrado = rateio.reduce((s, x) => s + x.aguaCentavos + x.luzCentavos + x.limpezaCentavos, 0);
-  const arrecadado = pagoAluguel + pintura + rateioCobrado + multas;
+  const arrecadado = pagoAluguel + pintura + rateioCobrado + multas + creditosDoLocador;
   // Taxa total = soma das taxas mostradas nas linhas (cada linha arredonda ao centavo), para o PDF fechar sem diferença de centavo.
   const taxas = linhas.reduce((s, l) => s + l.taxaCentavos, 0);
   return {
@@ -184,6 +186,7 @@ export function resumoRelatorio(linhas: LinhaLocatario[], rateio: LinhaRateio[],
     totalBoleto: linhas.reduce((s, l) => s + l.boletoCentavos, 0),
     totalTaxas: taxas,
     totalDespesasDoLocador: despesasDoLocador,
+    totalCreditosDoLocador: creditosDoLocador,
     totalArrecadado: arrecadado,
     totalPagoAluguel: pagoAluguel,
     totalAPagar: arrecadado - taxas - despesasDoLocador,

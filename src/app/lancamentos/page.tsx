@@ -71,8 +71,11 @@ export default async function PaginaLancamentos({ searchParams }: { searchParams
     }
   }
 
-  const totalLocador = itens.filter((i) => i.cobrarDe === "owner").reduce((soma, i) => soma + i.valorCentavos, 0);
-  const saldoPrevisto = aluguelsCadastrados - totalLocador;
+  // US-4.11: crédito do locador (negativo no banco) aparece separado da despesa.
+  const doLocador = itens.filter((i) => i.cobrarDe === "owner");
+  const totalLocador = doLocador.filter((i) => i.valorCentavos > 0).reduce((soma, i) => soma + i.valorCentavos, 0);
+  const creditosLocador = -doLocador.filter((i) => i.valorCentavos < 0).reduce((soma, i) => soma + i.valorCentavos, 0);
+  const saldoPrevisto = aluguelsCadastrados + creditosLocador - totalLocador;
   const mensagemSalvo = salvo === "novo" ? "Despesa lançada." : salvo === "editado" ? "Despesa alterada." : salvo === "excluido" ? "Despesa excluída." : null;
 
   return (
@@ -154,7 +157,11 @@ export default async function PaginaLancamentos({ searchParams }: { searchParams
                             .join(" · ")}
                         </div>
                       </div>
-                      <strong className="tabular-nums">{formatarReais(i.valorCentavos)}</strong>
+                      {i.valorCentavos < 0 ? (
+                        <strong className="tabular-nums text-[#17533B]">Crédito {formatarReais(-i.valorCentavos)}</strong>
+                      ) : (
+                        <strong className="tabular-nums">{formatarReais(i.valorCentavos)}</strong>
+                      )}
                       <Link href={`${base}&locador=${selecionado.id}&editar=${i.id}`} className="flex min-h-11 items-center rounded-[10px] border border-[#A9B4C6] bg-white px-3 text-[14px] font-medium text-[#0E1B33]">
                         Editar
                       </Link>
@@ -168,6 +175,7 @@ export default async function PaginaLancamentos({ searchParams }: { searchParams
                 <h2 className="text-[18px] font-bold">Prévia para o relatório de {competenciaParaTexto(competencia)}</h2>
                 <div className="flex justify-between gap-3"><span>Aluguéis cadastrados</span><strong>{formatarReais(aluguelsCadastrados)}</strong></div>
                 <div className="flex justify-between gap-3"><span>Despesas cobradas do locador</span><strong>{formatarReais(totalLocador)}</strong></div>
+                {creditosLocador > 0 ? <div className="flex justify-between gap-3"><span>Créditos do locador</span><strong>{formatarReais(creditosLocador)}</strong></div> : null}
                 <div className="flex justify-between gap-3 border-t border-gold pt-2 text-[18px]"><span>Saldo previsto antes da taxa</span><strong>{formatarReais(saldoPrevisto)}</strong></div>
                 <p className="text-[#D5DEEC]">Previsão: considera os aluguéis cadastrados, não os recebidos. A taxa de administração ainda não está cadastrada.</p>
               </section>

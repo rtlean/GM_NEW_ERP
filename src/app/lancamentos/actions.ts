@@ -22,7 +22,9 @@ export async function gravarLancamentoAction(_anterior: EstadoLancamento, formDa
   const lancamentoId = editandoRaw === "" ? undefined : Number(editandoRaw);
   if (lancamentoId !== undefined && (!Number.isInteger(lancamentoId) || lancamentoId <= 0)) return { erro: "Lançamento inválido." };
 
-  const categoriasAtivas = (await listarCategorias()).map((c) => c.id);
+  // US-4.11: crédito só aceita categoria de crédito; despesa, só de despesa.
+  const tipo = String(formData.get("tipo") ?? "despesa");
+  const categoriasAtivas = (await listarCategorias()).filter((c) => c.credito === (tipo === "credito")).map((c) => c.id);
   const resultado = validarLancamento(
     {
       categoriaId: String(formData.get("categoriaId") ?? ""),
@@ -32,7 +34,7 @@ export async function gravarLancamentoAction(_anterior: EstadoLancamento, formDa
       cobrarDe: String(formData.get("cobrarDe") ?? ""),
       descricao: String(formData.get("descricao") ?? ""),
       observacao: String(formData.get("observacao") ?? ""),
-      tipo: String(formData.get("tipo") ?? "despesa"),
+      tipo,
     },
     categoriasAtivas,
   );

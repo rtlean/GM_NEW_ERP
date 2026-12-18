@@ -54,6 +54,8 @@ export type RelatorioLocador = {
   rateio: LinhaRateio[];
   pendencias: LinhaLocatario[];
   despesasDoLocador: { descricao: string; data: string; valorCentavos: number }[];
+  /** US-4.11. Ausente nos relatórios fechados antes dela. */
+  creditosDoLocador?: { descricao: string; data: string; valorCentavos: number }[];
   resumo: ResumoRelatorio;
   taxaBps: number;
   /** Data em que o repasse foi liberado, se já foi. */
@@ -77,6 +79,7 @@ type MesCalculado = {
   linhas: LinhaLocatario[];
   rateio: LinhaRateio[];
   despesasDoLocador: { descricao: string; data: string; valorCentavos: number }[];
+  creditosDoLocador: { descricao: string; data: string; valorCentavos: number }[];
   totalDespesasDoLocador: number;
   resumo: ResumoRelatorio;
   cobrancas: Awaited<ReturnType<typeof cobrancasDoLocadorNaCompetencia>>;
@@ -116,10 +119,12 @@ async function calcularMes(ownerId: number, competencia: string, taxaBps: number
     imovelId: l.imovelId,
     cobrarDe: l.cobrarDe,
   }));
-  const despesasDoLocador = lancamentos
-    .filter((l) => l.cobrarDe === "owner")
-    .map((l) => ({ descricao: l.descricao, data: l.data, valorCentavos: l.valorCentavos }));
+  // US-4.11: crédito do locador (valor negativo no banco) sai das despesas e soma no total arrecadado.
+  const doLocador = lancamentos.filter((l) => l.cobrarDe === "owner");
+  const despesasDoLocador = doLocador.filter((l) => l.valorCentavos > 0).map((l) => ({ descricao: l.descricao, data: l.data, valorCentavos: l.valorCentavos }));
+  const creditosDoLocador = doLocador.filter((l) => l.valorCentavos < 0).map((l) => ({ descricao: l.descricao, data: l.data, valorCentavos: -l.valorCentavos }));
   const totalDespesasDoLocador = despesasDoLocador.reduce((s, d) => s + d.valorCentavos, 0);
+  const totalCreditosDoLocador = creditosDoLocador.reduce((s, d) => s + d.valorCentavos, 0);
 
   const coberturas: CobrancaRelatorio[] = cobrancas.map((c) => {
     const imovel = c.propertyId !== null ? imoveis.get(c.propertyId) : undefined;
@@ -146,8 +151,9 @@ async function calcularMes(ownerId: number, competencia: string, taxaBps: number
     linhas,
     rateio,
     despesasDoLocador,
+    creditosDoLocador,
     totalDespesasDoLocador,
-    resumo: resumoRelatorio(linhas, rateio, totalDespesasDoLocador),
+    resumo: resumoRelatorio(linhas, rateio, totalDespesasDoLocador, totalCreditosDoLocador),
     cobrancas,
     tenantIds,
   };
@@ -250,6 +256,7 @@ export async function montarRelatorioAoVivo(ownerId: number, competencia: string
     rateio: mes.rateio,
     pendencias: mes.linhas.filter((l) => l.pendenciaCentavos > 0),
     despesasDoLocador: mes.despesasDoLocador,
+    creditosDoLocador: mes.creditosDoLocador,
     resumo: mes.resumo,
     taxaBps,
     repasseLiberadoEm: liberado,

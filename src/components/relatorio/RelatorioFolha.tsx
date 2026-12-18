@@ -97,6 +97,7 @@ export function RelatorioFolha({ r }: { r: RelatorioLocador }) {
               <Campo rotulo="Total arrecadado taxa de limpeza / condomínio" valor={dinheiro(somaRateio("limpezaCentavos"))} />
               <Campo rotulo="Acréscimos (multas) da competência" valor={dinheiro(multas)} />
               <Campo rotulo="Total de locação, água, luz, taxa de limpeza" valor={dinheiro(r.rateio.reduce((s, x) => s + x.aluguelCentavos, 0) + somaRateio("aguaCentavos") + somaRateio("luzCentavos") + somaRateio("limpezaCentavos"))} />
+              <Campo rotulo="Créditos da competência" valor={dinheiro(r.resumo.totalCreditosDoLocador ?? 0)} />
               <Campo rotulo="TOTAL GERAL ARRECADADO NO MÊS" valor={dinheiro(r.resumo.totalArrecadado)} />
             </div>
             <h3 className="faixa-cinza">CONTA PARA REPASSE</h3>
@@ -115,6 +116,14 @@ export function RelatorioFolha({ r }: { r: RelatorioLocador }) {
               linhas={r.despesasDoLocador.map((d) => [d.descricao, data(d.data), dinheiro(d.valorCentavos)])}
               vazio="Nenhuma despesa cobrada do locador neste mês."
             />
+            {r.creditosDoLocador?.length ? (
+              <Tabela
+                titulo="Créditos do mês (do locador)"
+                larguras={["60%", "20%", "20%"]}
+                colunas={["Descrição", "Data", "Valor"]}
+                linhas={r.creditosDoLocador.map((d) => [d.descricao, data(d.data), dinheiro(d.valorCentavos)])}
+              />
+            ) : null}
             <div className="lista-campos">
               <Campo rotulo="Total de despesa do mês" valor={dinheiro(r.resumo.totalDespesasDoLocador)} />
               <Campo rotulo={r.linhas.some((l) => l.taxaBps !== undefined && l.taxaBps !== r.taxaBps) ? "Taxa de administração (varia por imóvel)" : `Taxa de administração (${(r.taxaBps / 100).toFixed(2).replace(".", ",")}%)`} valor={dinheiro(r.resumo.totalTaxas)} />

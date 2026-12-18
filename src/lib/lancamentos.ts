@@ -10,7 +10,8 @@ import { descricaoSaldo } from "./cobrancas-saldo-regras";
 
 const EMPRESA_ID = 1;
 
-export type CategoriaLancamento = { id: number; nome: string };
+/** credito: categoria de crédito (US-4.11), mostrada só quando o tipo é Crédito. */
+export type CategoriaLancamento = { id: number; nome: string; credito: boolean };
 
 export type LinhaLancamento = {
   id: number;
@@ -28,12 +29,12 @@ export type LinhaLancamento = {
 export async function listarCategorias(): Promise<CategoriaLancamento[]> {
   const { data, error } = await obterClienteServidor()
     .from("controles_conta")
-    .select("id, nome")
+    .select("id, nome, tipo")
     .eq("company_id", EMPRESA_ID)
     .eq("ativo", true)
     .order("ordem_resumo", { ascending: true });
   if (error) throw new Error("Não foi possível carregar as categorias.");
-  return (data ?? []).map((c) => ({ id: c.id, nome: c.nome }));
+  return (data ?? []).map((c) => ({ id: c.id, nome: c.nome, credito: c.tipo === "credito" }));
 }
 
 /** Lançamentos de um locador numa competência, do mais antigo para o mais recente. */
